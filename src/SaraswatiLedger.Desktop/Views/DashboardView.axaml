@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SaraswatiLedger.Desktop.ViewModels"
              xmlns:app="using:SaraswatiLedger.Application"
+             xmlns:domain="using:SaraswatiLedger.Domain"
              x:Class="SaraswatiLedger.Desktop.Views.DashboardView"
              x:DataType="vm:DashboardViewModel">
   <StackPanel Spacing="18">
@@ -50,6 +51,35 @@
         </ComboBox.ItemTemplate>
       </ComboBox>
       <Button Content="Load more companies" Command="{Binding LoadMoreCompaniesCommand}" IsVisible="{Binding HasMoreCompanies}" />
+      <Expander Header="Financial years">
+        <StackPanel Spacing="8" IsEnabled="{Binding !IsYearBusy}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Load financial years" Command="{Binding LoadYearsCommand}" />
+            <Button Content="Older years" Command="{Binding LoadOlderYearsCommand}" IsVisible="{Binding HasOlderYears}" />
+          </StackPanel>
+          <ComboBox ItemsSource="{Binding FinancialYears}" SelectedItem="{Binding SelectedYear}" MinWidth="220">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="domain:FinancialYear">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding StartsOn, StringFormat='{}{0:yyyy-MM-dd}'}" />
+                  <TextBlock Text="to" />
+                  <TextBlock Text="{Binding EndsOn, StringFormat='{}{0:yyyy-MM-dd}'}" />
+                  <TextBlock Text="Closed" IsVisible="{Binding IsClosed}" />
+                  <TextBlock Text="Open" IsVisible="{Binding !IsClosed}" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <CheckBox Content="Confirm closing the selected year" IsChecked="{Binding ConfirmYearClose}" />
+          <Button Content="Close selected year" Command="{Binding CloseYearCommand}" />
+          <TextBlock Text="New year start (YYYY-MM-DD)" />
+          <TextBox Text="{Binding NewYearStart}" MaxLength="10" />
+          <TextBlock Text="New year end (YYYY-MM-DD)" />
+          <TextBox Text="{Binding NewYearEnd}" MaxLength="10" />
+          <Button Content="Open new year" Command="{Binding OpenYearCommand}" />
+          <TextBlock Text="{Binding YearStatus}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Expander>
       <Expander Header="Chart of accounts">
         <StackPanel Spacing="8">
           <TextBlock Text="Account code" />

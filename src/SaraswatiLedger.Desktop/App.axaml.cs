@@ -79,6 +79,9 @@ public partial class App : Avalonia.Application
             services.AddSingleton<IJournalHistoryQuery>(new SqliteJournalHistoryQuery(database.OpenAsync));
             services.AddSingleton<ITrialBalanceQuery>(new SqliteTrialBalanceQuery(database.OpenAsync));
             services.AddSingleton<IAccountLedgerQuery>(new SqliteAccountLedgerQuery(database.OpenAsync));
+            var years = new SqliteFinancialYearClosing(database.OpenAsync);
+            services.AddSingleton<IFinancialYearDirectory>(years);
+            services.AddSingleton<IFinancialYearClosing>(years);
             services.AddSingleton<IDatabaseInitializer>(dashboard);
             services.AddSingleton<IDashboardQuery>(dashboard);
             return;

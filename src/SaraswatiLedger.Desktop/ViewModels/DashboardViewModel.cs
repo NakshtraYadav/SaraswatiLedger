@@ -10,7 +10,8 @@ public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, I
     ICompanySetup? companySetup = null, ICompanyDirectory? companyDirectory = null,
     IChartOfAccounts? chart = null, JournalPostingService? journalPosting = null,
     IJournalHistoryQuery? journalHistory = null, ITrialBalanceQuery? trialBalance = null,
-    IAccountLedgerQuery? accountLedger = null) : PageViewModel(
+    IAccountLedgerQuery? accountLedger = null, IFinancialYearDirectory? yearDirectory = null,
+    IFinancialYearClosing? yearClosing = null) : PageViewModel(
     "Dashboard",
     "Local business workspace")
 {
@@ -52,6 +53,10 @@ public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, I
         TrialBalanceRows = [];
         TrialBalanceStatus = "";
         LedgerAccount = null;
+        FinancialYears = [];
+        SelectedYear = null;
+        YearStatus = "";
+        HasOlderYears = false;
         Accounts = [];
         HasMoreAccounts = false;
         AccountCode = "";
