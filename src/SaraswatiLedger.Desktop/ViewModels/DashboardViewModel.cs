@@ -7,13 +7,51 @@ using System.Globalization;
 namespace SaraswatiLedger.Desktop.ViewModels;
 
 public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, IApplicationSettingsStore settingsStore,
-    ICompanySetup? companySetup = null) : PageViewModel(
+    ICompanySetup? companySetup = null, ICompanyDirectory? companyDirectory = null) : PageViewModel(
     "Dashboard",
     "Local business workspace")
 {
     private long? lastSuccessfulRead;
 
     public bool HasCompanySetup => companySetup is not null;
+
+    [ObservableProperty]
+    private IReadOnlyList<CompanyListItem> companies = [];
+
+    [ObservableProperty]
+    private CompanyListItem? selectedCompany;
+
+    [ObservableProperty]
+    private bool hasMoreCompanies;
+
+    [RelayCommand]
+    private async Task LoadMoreCompaniesAsync()
+    {
+        if (companyDirectory is null || !HasMoreCompanies || IsLoading)
+        {
+            return;
+        }
+
+        IsLoading = true;
+        try
+        {
+            var cursor = Companies[^1];
+            var next = await Task.Run(() => companyDirectory.ReadAsync(cursor));
+            var selection = SelectedCompany;
+            Companies = Companies.Concat(next).ToArray();
+            SelectedCompany = selection;
+            HasMoreCompanies = next.Count == 100;
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "Could not load more companies");
+            CompanySetupStatus = "Could not load more companies. Try again.";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
 
     [ObservableProperty]
     private string companyName = "";
@@ -121,6 +159,14 @@ public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, I
         {
             // SQLite calls can do synchronous I/O even through the async API.
             var snapshot = await Task.Run(() => dashboardQuery.GetSnapshotAsync());
+            if (companyDirectory is not null)
+            {
+                var selectedId = SelectedCompany?.Id;
+                Companies = await Task.Run(() => companyDirectory.ReadAsync());
+                SelectedCompany = Companies.FirstOrDefault(item => item.Id == selectedId)
+                    ?? (Companies.Count > 0 ? Companies[0] : null);
+                HasMoreCompanies = Companies.Count == 100;
+            }
             DatabaseStatus = snapshot.IsDatabaseAvailable
                 ? "Local SQLite database connected • Offline ready"
                 : "Local database is unavailable";

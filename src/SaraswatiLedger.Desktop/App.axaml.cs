@@ -71,7 +71,9 @@ public partial class App : Avalonia.Application
             var keyStore = new WindowsDatabaseKeyStore(Path.Combine(directory, "ledger.key"));
             var database = new WindowsEncryptedDatabase(path, keyStore);
             var dashboard = new WindowsEncryptedDashboard(path, database);
-            services.AddSingleton<ICompanySetup>(new SqliteCompanySetup(database.OpenAsync));
+            var companies = new SqliteCompanySetup(database.OpenAsync);
+            services.AddSingleton<ICompanySetup>(companies);
+            services.AddSingleton<ICompanyDirectory>(companies);
             services.AddSingleton<IDatabaseInitializer>(dashboard);
             services.AddSingleton<IDashboardQuery>(dashboard);
             return;

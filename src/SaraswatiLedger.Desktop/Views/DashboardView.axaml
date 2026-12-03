@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SaraswatiLedger.Desktop.ViewModels"
+             xmlns:app="using:SaraswatiLedger.Application"
              x:Class="SaraswatiLedger.Desktop.Views.DashboardView"
              x:DataType="vm:DashboardViewModel">
   <StackPanel Spacing="18">
@@ -40,6 +41,15 @@
       <TextBlock Text="{Binding SecurityNotice}" TextWrapping="Wrap" />
     </Border>
     <StackPanel IsVisible="{Binding HasCompanySetup}" Spacing="8" MaxWidth="480" HorizontalAlignment="Left">
+      <TextBlock Text="Preview company" FontSize="18" FontWeight="SemiBold" />
+      <ComboBox ItemsSource="{Binding Companies}" SelectedItem="{Binding SelectedCompany}" MinWidth="220">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="app:CompanyListItem">
+            <TextBlock Text="{Binding Name}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Content="Load more companies" Command="{Binding LoadMoreCompaniesCommand}" IsVisible="{Binding HasMoreCompanies}" />
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
       <TextBlock Text="Company name" />
       <TextBox Text="{Binding CompanyName}" MaxLength="200" />
