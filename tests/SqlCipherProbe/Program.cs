@@ -42,8 +42,27 @@ try
 
     var posting = new JournalPostingService(new SqliteJournalPostingStore(
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token)));
-    var journal = await posting.PostAsync(new JournalEntry(company, new DateOnly(2026, 12, 3),
-        [new(debit, JournalSide.Debit, 1250), new(credit, JournalSide.Credit, 1250)]));
+    var entry = new JournalEntry(company, new DateOnly(2026, 12, 3),
+        [new(debit, JournalSide.Debit, 1250), new(credit, JournalSide.Credit, 1250)]);
+    var journal = await posting.PostAsync(entry);
+    var closing = new SqliteFinancialYearClosing(
+        token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var yearStart = new DateOnly(2026, 4, 1);
+    if (await closing.CloseAsync(Guid.NewGuid(), yearStart) ||
+        !await closing.CloseAsync(company, yearStart) || await closing.CloseAsync(company, yearStart))
+    {
+        throw new InvalidDataException("Financial year closing did not update exactly the requested open year.");
+    }
+
+    try
+    {
+        await posting.PostAsync(entry);
+        throw new InvalidDataException("A posting succeeded after the financial year was closed.");
+    }
+    catch (InvalidOperationException exception) when (exception.Message.Contains("open financial year", StringComparison.Ordinal))
+    {
+        // History below must still contain the original posting.
+    }
     var history = new SqliteJournalHistoryQuery(
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var trialBalance = new SqliteTrialBalanceQuery(

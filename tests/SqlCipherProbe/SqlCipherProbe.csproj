@@ -14,6 +14,7 @@
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteJournalPostingStore.cs" Link="SqliteJournalPostingStore.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteJournalHistoryQuery.cs" Link="SqliteJournalHistoryQuery.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteCompanySetup.cs" Link="SqliteCompanySetup.cs" />
+    <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteFinancialYearClosing.cs" Link="SqliteFinancialYearClosing.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteAccountSetup.cs" Link="SqliteAccountSetup.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteTrialBalanceQuery.cs" Link="SqliteTrialBalanceQuery.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/VerifiedSqlCipherConnection.cs" Link="VerifiedSqlCipherConnection.cs" />
