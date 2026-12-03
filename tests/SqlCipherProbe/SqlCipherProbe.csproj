@@ -9,6 +9,7 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.11" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/VerifiedSqlCipherConnection.cs" Link="VerifiedSqlCipherConnection.cs" />
+    <Compile Include="../../src/SaraswatiLedger.Infrastructure/JournalSqliteSchema.cs" Link="JournalSqliteSchema.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/WindowsDatabaseKeyProtection.cs" Link="WindowsDatabaseKeyProtection.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/WindowsDatabaseKeyStore.cs" Link="WindowsDatabaseKeyStore.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/WindowsEncryptedDatabase.cs" Link="WindowsEncryptedDatabase.cs" />

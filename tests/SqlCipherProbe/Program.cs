@@ -12,15 +12,18 @@ try
     await using (var connection = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = "CREATE TABLE Probe (Id INTEGER PRIMARY KEY); INSERT INTO Probe VALUES (42);";
+        command.CommandText = """
+            INSERT INTO Companies VALUES ('probe', 'Synthetic company', '2026-12-03T00:00:00Z');
+            INSERT INTO FinancialYears VALUES ('probe', '2026-04-01', '2027-03-31', 0);
+            """;
         await command.ExecuteNonQueryAsync();
     }
 
     await using (var opened = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
         await using var command = opened.CreateCommand();
-        command.CommandText = "SELECT Id FROM Probe;";
-        if (await command.ExecuteScalarAsync() is not long id || id != 42)
+        command.CommandText = "SELECT StartsOn FROM FinancialYears WHERE CompanyId = 'probe';";
+        if (await command.ExecuteScalarAsync() is not string start || start != "2026-04-01")
         {
             throw new InvalidDataException("The keyed database did not return the expected record.");
         }
@@ -44,7 +47,7 @@ try
         }.ToString());
         await unkeyed.OpenAsync();
         await using var command = unkeyed.CreateCommand();
-        command.CommandText = "SELECT Id FROM Probe;";
+        command.CommandText = "SELECT StartsOn FROM FinancialYears;";
         await command.ExecuteScalarAsync();
         throw new InvalidOperationException("An unkeyed connection read the encrypted record.");
     }

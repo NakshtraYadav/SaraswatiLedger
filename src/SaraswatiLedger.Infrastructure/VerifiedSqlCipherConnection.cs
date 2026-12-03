@@ -22,7 +22,14 @@ public static class VerifiedSqlCipherConnection
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
                 await RequireCipherAsync(connection, cancellationToken).ConfigureAwait(false);
                 await using var command = connection.CreateCommand();
-                command.CommandText = "PRAGMA user_version = 1;";
+                command.CommandText = """
+                    CREATE TABLE Companies (
+                        Id TEXT NOT NULL PRIMARY KEY,
+                        Name TEXT NOT NULL CHECK (length(trim(Name)) BETWEEN 1 AND 200),
+                        CreatedAtUtc TEXT NOT NULL
+                    );
+                    CREATE INDEX IX_Companies_Name ON Companies(Name);
+                    """ + "\n" + JournalSqliteSchema.CreateTables + "\nPRAGMA user_version = 1;";
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
