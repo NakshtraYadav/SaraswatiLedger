@@ -4,6 +4,41 @@ namespace SaraswatiLedger.Infrastructure;
 
 public static class VerifiedSqlCipherConnection
 {
+    public static async Task CreateAsync(string path, string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
+        path = Path.GetFullPath(path);
+        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        using (new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+        }
+
+        try
+        {
+            await using (var connection = CreateConnection(temporaryPath, key))
+            {
+                await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+                await RequireCipherAsync(connection, cancellationToken).ConfigureAwait(false);
+                await using var command = connection.CreateCommand();
+                command.CommandText = "PRAGMA user_version = 1;";
+                await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await using (await OpenExistingAsync(temporaryPath, key, cancellationToken).ConfigureAwait(false))
+            {
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, path, overwrite: false);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
+    }
+
     /// <summary>Opens an existing keyed database and verifies provider support and schema access.</summary>
     public static async Task<SqliteConnection> OpenExistingAsync(string path, string key,
         CancellationToken cancellationToken = default)
@@ -12,26 +47,13 @@ public static class VerifiedSqlCipherConnection
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         cancellationToken.ThrowIfCancellationRequested();
         await RejectPlaintextOrTruncatedFileAsync(path, cancellationToken).ConfigureAwait(false);
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            Password = key,
-            Mode = SqliteOpenMode.ReadWrite,
-            Pooling = false,
-            ForeignKeys = true,
-        }.ToString());
+        var connection = CreateConnection(path, key);
 
         try
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await RequireCipherAsync(connection, cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA cipher_version;";
-            if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not string version ||
-                string.IsNullOrWhiteSpace(version))
-            {
-                throw new InvalidOperationException("SQLCipher support is required to open the business database.");
-            }
-
             command.CommandText = "SELECT count(*) FROM sqlite_master;";
             await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
             return connection;
@@ -40,6 +62,27 @@ public static class VerifiedSqlCipherConnection
         {
             await connection.DisposeAsync().ConfigureAwait(false);
             throw;
+        }
+    }
+
+    private static SqliteConnection CreateConnection(string path, string key) =>
+        new(new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Password = key,
+            Mode = SqliteOpenMode.ReadWrite,
+            Pooling = false,
+            ForeignKeys = true,
+        }.ToString());
+
+    private static async Task RequireCipherAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA cipher_version;";
+        if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not string version ||
+            string.IsNullOrWhiteSpace(version))
+        {
+            throw new InvalidOperationException("SQLCipher support is required to open the business database.");
         }
     }
 

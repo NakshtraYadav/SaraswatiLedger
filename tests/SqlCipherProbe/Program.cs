@@ -7,12 +7,9 @@ try
 {
     var path = Path.Combine(directory.FullName, "probe.db");
     var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-    await using (var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+    await VerifiedSqlCipherConnection.CreateAsync(path, key);
+    await using (var connection = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
-        DataSource = path, Password = key, Pooling = false,
-    }.ToString()))
-    {
-        await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = "CREATE TABLE Probe (Id INTEGER PRIMARY KEY); INSERT INTO Probe VALUES (42);";
         await command.ExecuteNonQueryAsync();
