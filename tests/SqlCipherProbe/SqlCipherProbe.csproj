@@ -13,6 +13,7 @@
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteConnectionFactory.cs" Link="SqliteConnectionFactory.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteJournalPostingStore.cs" Link="SqliteJournalPostingStore.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteJournalHistoryQuery.cs" Link="SqliteJournalHistoryQuery.cs" />
+    <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteCompanySetup.cs" Link="SqliteCompanySetup.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/VerifiedSqlCipherConnection.cs" Link="VerifiedSqlCipherConnection.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/JournalSqliteSchema.cs" Link="JournalSqliteSchema.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/WindowsDatabaseKeyProtection.cs" Link="WindowsDatabaseKeyProtection.cs" />

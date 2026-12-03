@@ -11,15 +11,15 @@ try
 {
     var path = Path.Combine(directory.FullName, "probe.db");
     var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-    var company = Guid.NewGuid();
     var debit = Guid.NewGuid();
     var credit = Guid.NewGuid();
     await VerifiedSqlCipherConnection.CreateAsync(path, key);
+    var setup = new SqliteCompanySetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var company = (await setup.CreateAsync("Synthetic company", new DateOnly(2026, 4, 1),
+        new DateOnly(2027, 3, 31))).Id;
     await using (var connection = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
         await connection.ExecuteAsync("""
-            INSERT INTO Companies VALUES (@Company, 'Synthetic company', '2026-12-03T00:00:00Z');
-            INSERT INTO FinancialYears VALUES (@Company, '2026-04-01', '2027-03-31', 0);
             INSERT INTO PostingAccounts VALUES (@Company, @Debit, 1), (@Company, @Credit, 1);
             """, new
         {
