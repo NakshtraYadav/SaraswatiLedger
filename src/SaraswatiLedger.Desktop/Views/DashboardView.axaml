@@ -123,6 +123,30 @@
           <ItemsControl ItemsSource="{Binding JournalDetails}" />
         </StackPanel>
       </Expander>
+      <Expander Header="Trial balance">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Through date (YYYY-MM-DD)" />
+          <TextBox Text="{Binding TrialBalanceDate}" MaxLength="10" />
+          <Button Content="Load trial balance" Command="{Binding LoadTrialBalanceCommand}" />
+          <TextBlock Text="{Binding TrialBalanceStatus}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <TextBlock Text="Account" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Text="Net debit" Width="110" TextAlignment="Right" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="2" Text="Net credit" Width="110" TextAlignment="Right" FontWeight="SemiBold" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding TrialBalanceRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TrialBalanceDisplayRow">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,2">
+                  <TextBlock Text="{Binding Account}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Text="{Binding Debit}" Width="110" TextAlignment="Right" />
+                  <TextBlock Grid.Column="2" Text="{Binding Credit}" Width="110" TextAlignment="Right" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Expander>
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
       <TextBlock Text="Company name" />
       <TextBox Text="{Binding CompanyName}" MaxLength="200" />

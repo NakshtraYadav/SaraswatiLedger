@@ -9,7 +9,7 @@ namespace SaraswatiLedger.Desktop.ViewModels;
 public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, IApplicationSettingsStore settingsStore,
     ICompanySetup? companySetup = null, ICompanyDirectory? companyDirectory = null,
     IChartOfAccounts? chart = null, JournalPostingService? journalPosting = null,
-    IJournalHistoryQuery? journalHistory = null) : PageViewModel(
+    IJournalHistoryQuery? journalHistory = null, ITrialBalanceQuery? trialBalance = null) : PageViewModel(
     "Dashboard",
     "Local business workspace")
 {
@@ -48,6 +48,8 @@ public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, I
         SelectedJournal = null;
         NextJournal = null;
         HistoryStatus = "";
+        TrialBalanceRows = [];
+        TrialBalanceStatus = "";
         Accounts = [];
         HasMoreAccounts = false;
         AccountCode = "";
