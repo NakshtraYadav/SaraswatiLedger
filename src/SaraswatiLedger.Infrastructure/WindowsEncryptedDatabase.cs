@@ -10,24 +10,59 @@ public sealed class WindowsEncryptedDatabase(string databasePath, WindowsDatabas
 {
     private readonly string path = Path.GetFullPath(databasePath);
 
-    public async Task ProvisionAsync(CancellationToken cancellationToken = default)
+    public Task ProvisionAsync(CancellationToken cancellationToken = default) =>
+        CreateWorkspaceAsync(
+            (key, token) => VerifiedSqlCipherConnection.CreateAsync(path, key, token), cancellationToken);
+
+    public async Task RestoreAsync(string backupPath, string backupKey, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(backupPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(backupKey);
+        EnsureDestinationIsNew();
+        await VerifiedSqlCipherConnection.VerifyIntegrityAsync(backupPath, backupKey, cancellationToken)
+            .ConfigureAwait(false);
+        await CreateWorkspaceAsync((key, token) =>
+            VerifiedSqlCipherConnection.ExportBackupAsync(backupPath, backupKey, path, key, token), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task BackupAsync(string backupPath, string backupKey, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (File.Exists(path))
-        {
-            throw new IOException("A database already exists at this location.");
-        }
-
-        var key = LoadOrCreateKey();
+        var key = keyStore.Load();
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await VerifiedSqlCipherConnection.CreateAsync(path, Convert.ToHexString(key), cancellationToken)
-                .ConfigureAwait(false);
+            await VerifiedSqlCipherConnection.ExportBackupAsync(path, Convert.ToHexString(key), backupPath,
+                backupKey, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
+    private async Task CreateWorkspaceAsync(Func<string, CancellationToken, Task> create,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureDestinationIsNew();
+        var key = LoadOrCreateKey();
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await create(Convert.ToHexString(key), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
+    private void EnsureDestinationIsNew()
+    {
+        if (File.Exists(path))
+        {
+            throw new IOException("A database already exists at this location.");
         }
     }
 

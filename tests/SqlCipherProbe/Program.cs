@@ -181,6 +181,17 @@ try
     if (OperatingSystem.IsWindows())
     {
         await VerifyWindowsWorkspaceAsync(directory.FullName);
+        var restoreDirectory = Path.Combine(directory.FullName, "restore");
+        var restored = new WindowsEncryptedDatabase(Path.Combine(restoreDirectory, "ledger.db"),
+            new WindowsDatabaseKeyStore(Path.Combine(restoreDirectory, "ledger.key")));
+        await restored.RestoreAsync(backupPath, backupKey);
+        var restoredHistory = new SqliteJournalHistoryQuery(restored.OpenAsync);
+        if (!(await restoredHistory.ReadAsync(company, 10)).Entries.SequenceEqual(backedUp.Entries))
+        {
+            throw new InvalidDataException("The restored Windows workspace did not preserve journal history.");
+        }
+
+        Console.WriteLine("Encrypted backup restored to a new Windows protected-key workspace.");
     }
 }
 finally
