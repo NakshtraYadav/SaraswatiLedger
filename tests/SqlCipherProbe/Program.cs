@@ -110,6 +110,15 @@ try
     }
     var nextJournal = await posting.PostAsync(new JournalEntry(company, nextStart, entry.Lines));
     var afterRollover = await history.ReadAsync(company, 10);
+    var ledger = new SqliteAccountLedgerQuery(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var debitLines = await ledger.ReadAsync(company, debit, nextStart);
+    if (debitLines.Count != 2 || debitLines[0].Position.JournalId != nextJournal ||
+        debitLines.Any(line => line.Side != JournalSide.Debit || line.AmountInPaise != 1250) ||
+        !(await ledger.ReadAsync(company, debit, nextStart, debitLines[0].Position)).SequenceEqual(debitLines.Skip(1)) ||
+        (await ledger.ReadAsync(duplicateName.Id, debit, nextStart)).Count != 0)
+    {
+        throw new InvalidDataException("The encrypted account ledger returned unexpected journal lines.");
+    }
     if (afterRollover.Entries.Count != 2 || afterRollover.Entries[0].JournalId != nextJournal ||
         afterRollover.Entries[1].JournalId != journal)
     {
