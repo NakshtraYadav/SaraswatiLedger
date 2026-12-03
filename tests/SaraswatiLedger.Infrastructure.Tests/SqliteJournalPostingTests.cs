@@ -81,6 +81,11 @@ public sealed class SqliteJournalPostingTests
             {
                 var second = await service.PostAsync(entry);
                 var history = new SqliteJournalHistoryQuery(factory);
+                var detail = await history.FindAsync(company, second);
+                Assert.NotNull(detail);
+                Assert.Equal(entry.PostingDate, detail.PostingDate);
+                Assert.Equal(entry.Lines.ToArray(), detail.Lines.ToArray());
+                Assert.Null(await history.FindAsync(Guid.NewGuid(), second));
                 var firstPage = await history.ReadAsync(company, 1);
                 Assert.NotNull(firstPage.Next);
                 var secondPage = await history.ReadAsync(company, 1, firstPage.Next);
