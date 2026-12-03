@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaraswatiLedger.Desktop.ViewModels"
+        x:Class="SaraswatiLedger.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Saraswati Ledger"
+        Width="1180"
+        Height="760"
+        MinWidth="900"
+        MinHeight="600">
+  <Grid RowDefinitions="56,*,32">
+    <Border Grid.Row="0" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="20,0">
+      <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+        <StackPanel Spacing="2">
+          <TextBlock Text="Saraswati Ledger" FontSize="19" FontWeight="SemiBold" />
+          <TextBlock Text="v0.0.1 • Local desktop foundation" FontSize="12" Opacity="0.72" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Windows updates" Click="OnWindowsUpdates" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="220,*">
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="12">
+        <DockPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="WORKSPACE" FontSize="11" FontWeight="SemiBold" Opacity="0.6" Margin="8,4,0,6" />
+            <Button Content="Dashboard" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="dashboard" />
+            <TextBlock Text="MODULES" FontSize="11" FontWeight="SemiBold" Opacity="0.6" Margin="8,18,0,6" />
+            <Button Content="Sales (planned)" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="sales" />
+            <Button Content="Inventory (planned)" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="inventory" />
+            <Button Content="Reports (planned)" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="reports" />
+          </StackPanel>
+          <Button DockPanel.Dock="Bottom" Content="Settings" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="settings" />
+        </DockPanel>
+      </Border>
+
+      <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+        <ContentControl Content="{Binding CurrentPage}" Margin="32,28" />
+      </ScrollViewer>
+    </Grid>
+
+    <Border Grid.Row="2" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Padding="20,0">
+      <TextBlock Text="{Binding ApplicationStatus}" VerticalAlignment="Center" FontSize="12" Opacity="0.78" />
+    </Border>
+  </Grid>
+</Window>

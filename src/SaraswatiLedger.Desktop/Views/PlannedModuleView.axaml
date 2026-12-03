@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaraswatiLedger.Desktop.ViewModels"
+             x:Class="SaraswatiLedger.Desktop.Views.PlannedModuleView"
+             x:DataType="vm:PlannedModuleViewModel">
+  <StackPanel Spacing="16" MaxWidth="650">
+    <TextBlock Text="{Binding Title}" FontSize="28" FontWeight="SemiBold" />
+    <TextBlock Text="{Binding Subtitle}" Opacity="0.7" />
+    <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    </Border>
+  </StackPanel>
+</UserControl>

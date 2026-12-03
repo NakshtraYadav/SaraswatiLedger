@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SaraswatiLedger.Domain</AssemblyName>
+    <RootNamespace>SaraswatiLedger.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

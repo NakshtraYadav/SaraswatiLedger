@@ -1,0 +1,18 @@
+# Security status
+
+## v0.0.1 is development-only for local data
+
+The SQLite file in this release is intentionally unencrypted. It is suitable only for shell and persistence development. It is not approved for real financial, GST, customer, supplier, bank, or personal data.
+
+## Mandatory encryption gate
+
+Before real data is permitted, the project must implement and verify all of the following:
+
+1. A maintained SQLCipher-compatible SQLite provider whose licensing and platform support are reviewed.
+2. Unique encryption keys stored through the appropriate Windows credential protection mechanism, never embedded in source or configuration.
+3. Encryption-at-rest tests that prove a database cannot be opened without its key.
+4. Key rotation, backup, restore, corruption recovery, and wrong-key behavior tests.
+5. Installer, upgrade, crash-recovery, and support procedures reviewed on clean Windows devices.
+6. Threat-model and privacy review for future LAN, sync, update, and diagnostic features.
+
+Until that gate is signed off, the UI and README must retain the development-database warning.

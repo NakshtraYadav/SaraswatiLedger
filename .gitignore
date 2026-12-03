@@ -1,0 +1,24 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+TestResults/
+BenchmarkDotNet.Artifacts/
+artifacts/publish/*
+artifacts/installers/*
+!artifacts/publish/.gitkeep
+!artifacts/installers/.gitkeep
+
+# Local application data and diagnostics
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# IDE and OS files
+.vs/
+.idea/
+.DS_Store
+
+# Local SDK used only for this workspace's verification
+work/dotnet/
+work/dotnet-install.sh

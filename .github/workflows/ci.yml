@@ -1,0 +1,41 @@
+name: Build and package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build and test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore SaraswatiLedger.sln
+      - name: Build
+        run: dotnet build SaraswatiLedger.sln --configuration Release --no-restore
+      - name: Test
+        run: dotnet test SaraswatiLedger.sln --configuration Release --no-build --logger "console;verbosity=normal"
+      - name: Publish self-contained Windows application
+        run: ./scripts/Publish-Windows.ps1 -Configuration Release
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress --yes
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "installer\windows\SaraswatiLedger.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SaraswatiLedger-Windows-Installer
+          path: artifacts/installers/*.exe
+          if-no-files-found: error

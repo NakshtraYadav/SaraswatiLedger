@@ -1,0 +1,72 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using SaraswatiLedger.Application;
+using SaraswatiLedger.Desktop.ViewModels;
+using SaraswatiLedger.Desktop.Views;
+using SaraswatiLedger.Infrastructure;
+using Serilog;
+using System.Globalization;
+
+namespace SaraswatiLedger.Desktop;
+
+public partial class App : Avalonia.Application
+{
+    private ServiceProvider? serviceProvider;
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        var services = new ServiceCollection();
+        var paths = new AppDataPaths();
+        Directory.CreateDirectory(paths.LogDirectory);
+
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .WriteTo.File(
+                Path.Combine(paths.LogDirectory, "saraswati-ledger-.log"),
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 7,
+                fileSizeLimitBytes: 5_000_000,
+                rollOnFileSizeLimit: true,
+                shared: false,
+                formatProvider: CultureInfo.InvariantCulture)
+            .CreateLogger();
+
+        services.AddLogging(builder => builder.AddSerilog(dispose: false));
+        services.AddSingleton<IAppDataPaths>(paths);
+        services.AddSingleton<SqliteConnectionFactory>();
+        services.AddDbContextFactory<SaraswatiLedgerDbContext>((provider, options) =>
+            options.UseSqlite(provider.GetRequiredService<SqliteConnectionFactory>().ConnectionString));
+        services.AddSingleton<IApplicationSettingsStore, JsonFileApplicationSettingsStore>();
+        services.AddSingleton<IDatabaseInitializer, SqliteDatabaseInitializer>();
+        services.AddSingleton<IDashboardQuery, DapperDashboardQuery>();
+        services.AddSingleton<DashboardViewModel>();
+        services.AddTransient<SettingsViewModel>();
+        services.AddSingleton<Func<SettingsViewModel>>(provider => () => provider.GetRequiredService<SettingsViewModel>());
+        services.AddTransient<MainWindowViewModel>();
+        services.AddTransient<MainWindow>();
+
+        serviceProvider = services.BuildServiceProvider(validateScopes: true);
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.MainWindow = serviceProvider.GetRequiredService<MainWindow>();
+            desktop.Exit += OnDesktopExit;
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs eventArgs)
+    {
+        serviceProvider?.Dispose();
+    }
+}
