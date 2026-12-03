@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SaraswatiLedger.Application;
+using System.Diagnostics;
+using System.Globalization;
 
 namespace SaraswatiLedger.Desktop.ViewModels;
 
@@ -21,6 +23,18 @@ public sealed partial class SettingsViewModel(IApplicationSettingsStore settings
 
     [ObservableProperty]
     private string saveStatus = "Loading local preferences…";
+
+    [ObservableProperty]
+    private string resourceSnapshot = "Sample the app to see memory and CPU time.";
+
+    [RelayCommand]
+    private void SampleResources()
+    {
+        using var process = Process.GetCurrentProcess();
+        var workingSetMiB = process.WorkingSet64 / (1024.0 * 1024.0);
+        ResourceSnapshot = string.Create(CultureInfo.CurrentCulture,
+            $"Resident memory: {workingSetMiB:N1} MiB • CPU time since launch: {process.TotalProcessorTime.TotalSeconds:N1} s");
+    }
 
     public async Task LoadAsync()
     {
