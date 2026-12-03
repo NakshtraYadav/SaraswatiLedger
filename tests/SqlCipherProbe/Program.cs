@@ -35,7 +35,24 @@ try
     }
     catch (SqliteException exception) when (exception.SqliteErrorCode == 26)
     {
-        Console.WriteLine("SQLCipher round-trip passed and the wrong key was rejected.");
+        // An incorrect key must fail schema access.
+    }
+
+    try
+    {
+        await using var unkeyed = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false,
+        }.ToString());
+        await unkeyed.OpenAsync();
+        await using var command = unkeyed.CreateCommand();
+        command.CommandText = "SELECT Id FROM Probe;";
+        await command.ExecuteScalarAsync();
+        throw new InvalidOperationException("An unkeyed connection read the encrypted record.");
+    }
+    catch (SqliteException exception) when (exception.SqliteErrorCode == 26)
+    {
+        Console.WriteLine("SQLCipher round-trip passed. Incorrect and missing keys were rejected.");
     }
 }
 finally
