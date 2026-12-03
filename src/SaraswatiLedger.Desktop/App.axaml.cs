@@ -42,12 +42,8 @@ public partial class App : Avalonia.Application
 
         services.AddLogging(builder => builder.AddSerilog(dispose: false));
         services.AddSingleton<IAppDataPaths>(paths);
-        services.AddSingleton<SqliteConnectionFactory>();
-        services.AddDbContextFactory<SaraswatiLedgerDbContext>((provider, options) =>
-            options.UseSqlite(provider.GetRequiredService<SqliteConnectionFactory>().ConnectionString));
         services.AddSingleton<IApplicationSettingsStore, JsonFileApplicationSettingsStore>();
-        services.AddSingleton<IDatabaseInitializer, SqliteDatabaseInitializer>();
-        services.AddSingleton<IDashboardQuery, DapperDashboardQuery>();
+        ConfigureStorage(services, paths);
         services.AddSingleton<DashboardViewModel>();
         services.AddTransient<SettingsViewModel>();
         services.AddSingleton<Func<SettingsViewModel>>(provider => () => provider.GetRequiredService<SettingsViewModel>());
@@ -63,6 +59,27 @@ public partial class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void ConfigureStorage(IServiceCollection services, AppDataPaths paths)
+    {
+#if EXPERIMENTAL_SQLCIPHER
+        if (OperatingSystem.IsWindows())
+        {
+            var directory = Path.Combine(paths.RootDirectory, "encrypted-preview");
+            var path = Path.Combine(directory, "ledger.db");
+            var keyStore = new WindowsDatabaseKeyStore(Path.Combine(directory, "ledger.key"));
+            var dashboard = new WindowsEncryptedDashboard(path, new WindowsEncryptedDatabase(path, keyStore));
+            services.AddSingleton<IDatabaseInitializer>(dashboard);
+            services.AddSingleton<IDashboardQuery>(dashboard);
+            return;
+        }
+#endif
+        services.AddSingleton<SqliteConnectionFactory>();
+        services.AddDbContextFactory<SaraswatiLedgerDbContext>((provider, options) =>
+            options.UseSqlite(provider.GetRequiredService<SqliteConnectionFactory>().ConnectionString));
+        services.AddSingleton<IDatabaseInitializer, SqliteDatabaseInitializer>();
+        services.AddSingleton<IDashboardQuery, DapperDashboardQuery>();
     }
 
     private void OnDesktopExit(object? sender, ControlledApplicationLifetimeExitEventArgs eventArgs)
