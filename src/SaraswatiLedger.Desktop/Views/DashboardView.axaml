@@ -50,6 +50,30 @@
         </ComboBox.ItemTemplate>
       </ComboBox>
       <Button Content="Load more companies" Command="{Binding LoadMoreCompaniesCommand}" IsVisible="{Binding HasMoreCompanies}" />
+      <Expander Header="Chart of accounts">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Account code" />
+          <TextBox Text="{Binding AccountCode}" MaxLength="32" />
+          <TextBlock Text="Account name" />
+          <TextBox Text="{Binding AccountName}" MaxLength="200" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Create account" Command="{Binding CreateAccountCommand}" />
+            <Button Content="Load accounts" Command="{Binding LoadAccountsCommand}" />
+          </StackPanel>
+          <TextBlock Text="{Binding ChartStatus}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Accounts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="app:ChartAccount">
+                <Grid ColumnDefinitions="100,*" Margin="0,2">
+                  <TextBlock Text="{Binding Code}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Content="Load more accounts" Command="{Binding LoadMoreAccountsCommand}" IsVisible="{Binding HasMoreAccounts}" />
+        </StackPanel>
+      </Expander>
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
       <TextBlock Text="Company name" />
       <TextBox Text="{Binding CompanyName}" MaxLength="200" />

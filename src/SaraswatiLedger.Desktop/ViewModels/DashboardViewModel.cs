@@ -7,7 +7,8 @@ using System.Globalization;
 namespace SaraswatiLedger.Desktop.ViewModels;
 
 public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, IApplicationSettingsStore settingsStore,
-    ICompanySetup? companySetup = null, ICompanyDirectory? companyDirectory = null) : PageViewModel(
+    ICompanySetup? companySetup = null, ICompanyDirectory? companyDirectory = null,
+    IChartOfAccounts? chart = null) : PageViewModel(
     "Dashboard",
     "Local business workspace")
 {
@@ -20,6 +21,103 @@ public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, I
 
     [ObservableProperty]
     private CompanyListItem? selectedCompany;
+
+    [ObservableProperty]
+    private string accountCode = "";
+
+    [ObservableProperty]
+    private string accountName = "";
+
+    [ObservableProperty]
+    private string chartStatus = "";
+
+    [ObservableProperty]
+    private IReadOnlyList<ChartAccount> accounts = [];
+
+    [ObservableProperty]
+    private bool hasMoreAccounts;
+
+    partial void OnSelectedCompanyChanged(CompanyListItem? value)
+    {
+        Accounts = [];
+        HasMoreAccounts = false;
+        AccountCode = "";
+        AccountName = "";
+        ChartStatus = value is null ? "" : "Load accounts to view this company's chart.";
+    }
+
+    [RelayCommand]
+    private Task LoadAccountsAsync() => ReadAccountsAsync(append: false);
+
+    [RelayCommand]
+    private Task LoadMoreAccountsAsync() => ReadAccountsAsync(append: true);
+
+    private async Task ReadAccountsAsync(bool append)
+    {
+        if (chart is null || SelectedCompany is not { } company || (append && !HasMoreAccounts))
+        {
+            return;
+        }
+
+        try
+        {
+            var cursor = append ? Accounts[^1].Code : null;
+            var page = await Task.Run(() => chart.ReadAsync(company.Id, cursor));
+            if (ReferenceEquals(company, SelectedCompany))
+            {
+                Accounts = append ? Accounts.Concat(page).ToArray() : page;
+                HasMoreAccounts = page.Count == 100;
+                ChartStatus = Accounts.Count == 0 ? "No accounts yet." : $"Accounts loaded: {Accounts.Count}";
+            }
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "Could not load accounts");
+            if (ReferenceEquals(company, SelectedCompany))
+            {
+                ChartStatus = "Could not load accounts. Try again.";
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateAccountAsync()
+    {
+        if (chart is null || SelectedCompany is not { } company)
+        {
+            return;
+        }
+
+        var code = AccountCode;
+        var name = AccountName;
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+        {
+            ChartStatus = "Enter an account code and name.";
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => chart.CreateAsync(company.Id, code, name));
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "Account creation failed");
+            if (ReferenceEquals(company, SelectedCompany))
+            {
+                ChartStatus = "Could not create the account. Check that the code is unique and try again.";
+            }
+
+            return;
+        }
+
+        if (ReferenceEquals(company, SelectedCompany))
+        {
+            AccountCode = "";
+            AccountName = "";
+            await ReadAccountsAsync(append: false);
+        }
+    }
 
     [ObservableProperty]
     private bool hasMoreCompanies;

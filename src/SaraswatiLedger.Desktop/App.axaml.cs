@@ -74,6 +74,7 @@ public partial class App : Avalonia.Application
             var companies = new SqliteCompanySetup(database.OpenAsync);
             services.AddSingleton<ICompanySetup>(companies);
             services.AddSingleton<ICompanyDirectory>(companies);
+            services.AddSingleton<IChartOfAccounts>(new SqliteAccountSetup(database.OpenAsync));
             services.AddSingleton<IDatabaseInitializer>(dashboard);
             services.AddSingleton<IDashboardQuery>(dashboard);
             return;
