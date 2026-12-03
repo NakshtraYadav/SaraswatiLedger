@@ -60,6 +60,41 @@ public sealed class WindowsDatabaseKeyProtectionTests
         }
     }
 
+    [WindowsFact]
+    public async Task OpeningWorkspaceWithoutKeyLeavesFilesUnchanged()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            await VerifyMissingWorkspaceKeyAsync();
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static async Task VerifyMissingWorkspaceKeyAsync()
+    {
+        var directory = Directory.CreateTempSubdirectory("ledger-workspace-key-");
+        try
+        {
+            var databasePath = Path.Combine(directory.FullName, "ledger.db");
+            var keyPath = Path.Combine(directory.FullName, "ledger.key");
+            var original = RandomNumberGenerator.GetBytes(32);
+            await File.WriteAllBytesAsync(databasePath, original);
+            var workspace = new WindowsEncryptedDatabase(databasePath, new WindowsDatabaseKeyStore(keyPath));
+
+            await Assert.ThrowsAsync<FileNotFoundException>(async () =>
+            {
+                await using var unexpected = await workspace.OpenAsync();
+            });
+            Assert.False(File.Exists(keyPath));
+            Assert.Equal(original, await File.ReadAllBytesAsync(databasePath));
+            Assert.Single(directory.GetFiles());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private sealed class WindowsFactAttribute : FactAttribute
     {
         public WindowsFactAttribute()
