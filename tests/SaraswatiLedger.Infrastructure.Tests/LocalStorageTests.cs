@@ -50,6 +50,7 @@ public sealed class LocalStorageTests
         }
         finally
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(temporaryDirectory, recursive: true);
         }
     }

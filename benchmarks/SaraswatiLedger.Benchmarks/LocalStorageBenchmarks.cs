@@ -28,6 +28,7 @@ public class LocalStorageBenchmarks
     {
         if (!string.IsNullOrEmpty(temporaryDirectory) && Directory.Exists(temporaryDirectory))
         {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             Directory.Delete(temporaryDirectory, recursive: true);
         }
     }
