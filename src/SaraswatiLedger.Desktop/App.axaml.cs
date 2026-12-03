@@ -76,6 +76,7 @@ public partial class App : Avalonia.Application
             services.AddSingleton<ICompanyDirectory>(companies);
             services.AddSingleton<IChartOfAccounts>(new SqliteAccountSetup(database.OpenAsync));
             services.AddSingleton(new JournalPostingService(new SqliteJournalPostingStore(database.OpenAsync)));
+            services.AddSingleton<IJournalHistoryQuery>(new SqliteJournalHistoryQuery(database.OpenAsync));
             services.AddSingleton<IDatabaseInitializer>(dashboard);
             services.AddSingleton<IDashboardQuery>(dashboard);
             return;

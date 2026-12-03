@@ -102,6 +102,27 @@
           <TextBlock Text="{Binding JournalStatus}" TextWrapping="Wrap" />
         </StackPanel>
       </Expander>
+      <Expander Header="Journal history">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Load latest journals" Command="{Binding LoadHistoryCommand}" />
+            <Button Content="Older journals" Command="{Binding NextHistoryPageCommand}" IsVisible="{Binding HasNextJournalPage}" />
+          </StackPanel>
+          <ComboBox ItemsSource="{Binding HistoryEntries}" SelectedItem="{Binding SelectedJournal}" MinWidth="220">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="app:JournalHistoryCursor">
+                <StackPanel>
+                  <TextBlock Text="{Binding PostingDate}" />
+                  <TextBlock Text="{Binding JournalId}" />
+                </StackPanel>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Content="View journal lines" Command="{Binding OpenJournalCommand}" />
+          <TextBlock Text="{Binding HistoryStatus}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding JournalDetails}" />
+        </StackPanel>
+      </Expander>
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
       <TextBlock Text="Company name" />
       <TextBox Text="{Binding CompanyName}" MaxLength="200" />
