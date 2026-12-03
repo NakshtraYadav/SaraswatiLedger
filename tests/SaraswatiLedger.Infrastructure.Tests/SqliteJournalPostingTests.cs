@@ -8,6 +8,27 @@ namespace SaraswatiLedger.Infrastructure.Tests;
 
 public sealed class SqliteJournalPostingTests
 {
+    [Fact]
+    public async Task FinancialYearsAllowAdjacentDatesButRejectOverlap()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        await connection.ExecuteAsync("CREATE TABLE Companies (Id TEXT PRIMARY KEY);");
+        await connection.ExecuteAsync(JournalSqliteSchema.CreateTables);
+        await connection.ExecuteAsync("""
+            INSERT INTO Companies VALUES ('a'), ('b');
+            INSERT INTO FinancialYears VALUES
+                ('a', '2025-04-01', '2026-03-31', 1),
+                ('a', '2026-04-01', '2027-03-31', 0),
+                ('b', '2026-04-01', '2027-03-31', 0);
+            """);
+        await Assert.ThrowsAsync<SqliteException>(() => connection.ExecuteAsync(
+            "INSERT INTO FinancialYears VALUES ('a', '2027-03-31', '2028-03-30', 0);"));
+        await Assert.ThrowsAsync<SqliteException>(() => connection.ExecuteAsync(
+            "UPDATE FinancialYears SET StartsOn = '2026-03-31' WHERE CompanyId = 'a' AND IsClosed = 0;"));
+        Assert.Equal(3, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM FinancialYears"));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

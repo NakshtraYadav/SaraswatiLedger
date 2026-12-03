@@ -10,6 +10,25 @@ public static class JournalSqliteSchema
             IsClosed INTEGER NOT NULL CHECK (IsClosed IN (0, 1)),
             PRIMARY KEY (CompanyId, StartsOn)
         );
+        CREATE TRIGGER IF NOT EXISTS FinancialYears_NoOverlapInsert
+        BEFORE INSERT ON FinancialYears
+        WHEN EXISTS (
+            SELECT 1 FROM FinancialYears
+            WHERE CompanyId = NEW.CompanyId AND StartsOn <= NEW.EndsOn AND EndsOn >= NEW.StartsOn
+        )
+        BEGIN
+            SELECT RAISE(ABORT, 'Financial years must not overlap');
+        END;
+        CREATE TRIGGER IF NOT EXISTS FinancialYears_NoOverlapUpdate
+        BEFORE UPDATE OF CompanyId, StartsOn, EndsOn ON FinancialYears
+        WHEN EXISTS (
+            SELECT 1 FROM FinancialYears
+            WHERE CompanyId = NEW.CompanyId AND StartsOn <= NEW.EndsOn AND EndsOn >= NEW.StartsOn
+              AND (CompanyId <> OLD.CompanyId OR StartsOn <> OLD.StartsOn)
+        )
+        BEGIN
+            SELECT RAISE(ABORT, 'Financial years must not overlap');
+        END;
         CREATE TABLE IF NOT EXISTS PostingAccounts (
             CompanyId TEXT NOT NULL REFERENCES Companies(Id),
             Id TEXT NOT NULL,
