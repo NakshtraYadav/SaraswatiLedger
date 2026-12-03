@@ -16,7 +16,8 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Condition="'$(UseExperimentalSqlCipher)' != 'true'" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Core" Condition="'$(UseExperimentalSqlCipher)' == 'true'" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="Serilog" />

@@ -1,6 +1,6 @@
 # Security status
 
-The isolated `tests/SqlCipherProbe` project tests keyed creation, reopening, and wrong-key rejection against a disposable database. Run it with `dotnet run --project tests/SqlCipherProbe -c Release`. Its unofficial SQLCipher dependency is confined to the probe. Provider selection for the desktop build remains open.
+The isolated `tests/SqlCipherProbe` project tests keyed creation, reopening, and wrong-key rejection against a disposable database. Run it with `dotnet run --project tests/SqlCipherProbe -c Release`. Developers can also build the solution with `dotnet build -c Release -p:UseExperimentalSqlCipher=true` to exercise its unofficial provider. This build option changes the native provider. Desktop startup still opens the development database without a key. Production provider selection and integration remain open.
 
 ## v0.0.1 is development-only for local data
 
