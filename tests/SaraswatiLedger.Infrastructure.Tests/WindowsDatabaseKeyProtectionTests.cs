@@ -88,6 +88,10 @@ public sealed class WindowsDatabaseKeyProtectionTests
             Assert.False(File.Exists(keyPath));
             Assert.Equal(original, await File.ReadAllBytesAsync(databasePath));
             Assert.Single(directory.GetFiles());
+
+            await Assert.ThrowsAsync<IOException>(() => workspace.ProvisionAsync());
+            Assert.False(File.Exists(keyPath));
+            Assert.Equal(original, await File.ReadAllBytesAsync(databasePath));
         }
         finally
         {

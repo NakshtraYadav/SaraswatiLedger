@@ -10,6 +10,40 @@ public sealed class WindowsEncryptedDatabase(string databasePath, WindowsDatabas
 {
     private readonly string path = Path.GetFullPath(databasePath);
 
+    public async Task ProvisionAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (File.Exists(path))
+        {
+            throw new IOException("A database already exists at this location.");
+        }
+
+        var key = LoadOrCreateKey();
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await VerifiedSqlCipherConnection.CreateAsync(path, Convert.ToHexString(key), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
+    private byte[] LoadOrCreateKey()
+    {
+        try
+        {
+            return keyStore.Load();
+        }
+        catch (IOException exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            keyStore.Create();
+            return keyStore.Load();
+        }
+    }
+
     public async Task<SqliteConnection> OpenAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
