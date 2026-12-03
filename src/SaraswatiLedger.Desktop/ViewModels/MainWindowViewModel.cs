@@ -23,7 +23,7 @@ public sealed partial class MainWindowViewModel(
     {
         try
         {
-            await databaseInitializer.InitializeAsync();
+            await Task.Run(() => databaseInitializer.InitializeAsync());
             await NavigateAsync("dashboard");
             ApplicationStatus = "Offline-first • No background services";
         }
@@ -40,7 +40,7 @@ public sealed partial class MainWindowViewModel(
         {
             case "dashboard":
                 CurrentPage = dashboard;
-                await dashboard.RefreshAsync();
+                await dashboard.ActivateAsync();
                 break;
             case "settings":
                 var settings = settingsFactory();
