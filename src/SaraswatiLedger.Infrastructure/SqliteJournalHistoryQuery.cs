@@ -1,19 +1,26 @@
 using System.Globalization;
 using Dapper;
+using Microsoft.Data.Sqlite;
 using SaraswatiLedger.Application;
 using SaraswatiLedger.Domain;
 
 namespace SaraswatiLedger.Infrastructure;
 
-public sealed class SqliteJournalHistoryQuery(SqliteConnectionFactory connections) : IJournalHistoryQuery
+public sealed class SqliteJournalHistoryQuery(Func<CancellationToken, Task<SqliteConnection>> openConnection)
+    : IJournalHistoryQuery
 {
+    public SqliteJournalHistoryQuery(SqliteConnectionFactory connections)
+        : this(_ => Task.FromResult(connections.CreateConnection()))
+    {
+    }
+
     public async Task<JournalEntry?> FindAsync(Guid companyId, Guid journalId, CancellationToken cancellationToken = default)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(companyId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(journalId, Guid.Empty);
         cancellationToken.ThrowIfCancellationRequested();
 
-        await using var connection = connections.CreateConnection();
+        await using var connection = await openConnection(cancellationToken).ConfigureAwait(false);
         var lines = (await connection.QueryAsync<DetailRow>(new CommandDefinition(
             """
             SELECT j.PostingDate, l.AccountId, l.Side, l.AmountInPaise
@@ -45,7 +52,7 @@ public sealed class SqliteJournalHistoryQuery(SqliteConnectionFactory connection
         const string select = "SELECT PostingDate, Id FROM Journals WHERE CompanyId = @Company";
         const string cursor = " AND (PostingDate, Id) < (@BeforeDate, @BeforeId)";
         const string order = " ORDER BY PostingDate DESC, Id DESC LIMIT @Limit";
-        await using var connection = connections.CreateConnection();
+        await using var connection = await openConnection(cancellationToken).ConfigureAwait(false);
         var rows = await connection.QueryAsync<HistoryRow>(new CommandDefinition(
             after is null ? select + order : select + cursor + order,
             new

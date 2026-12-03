@@ -33,6 +33,15 @@ try
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token)));
     var journal = await posting.PostAsync(new JournalEntry(company, new DateOnly(2026, 12, 3),
         [new(debit, JournalSide.Debit, 1250), new(credit, JournalSide.Credit, 1250)]));
+    var history = new SqliteJournalHistoryQuery(
+        token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var page = await history.ReadAsync(company, 10);
+    var detail = await history.FindAsync(company, journal);
+    if (page.Entries.Count != 1 || page.Entries[0].JournalId != journal ||
+        detail is null || detail.TotalInPaise != 1250 || detail.Lines.Count != 2)
+    {
+        throw new InvalidDataException("Encrypted history did not return the posted journal and its lines.");
+    }
 
     await using (var opened = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
