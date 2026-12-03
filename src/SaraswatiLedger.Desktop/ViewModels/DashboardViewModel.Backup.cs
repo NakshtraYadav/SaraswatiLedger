@@ -9,8 +9,41 @@ public sealed partial class DashboardViewModel
     [ObservableProperty] private string backupPassword = "";
     [ObservableProperty] private string backupConfirmation = "";
     [ObservableProperty] private string backupStatus = "";
+    [ObservableProperty] private string restorePath = "";
+    [ObservableProperty] private string restorePassword = "";
+    [ObservableProperty] private string restoreStatus = "";
 
     public bool CanExportBackup => workspaceBackup is not null;
+
+    [RelayCommand]
+    private async Task RestoreBackupAsync()
+    {
+        if (workspaceRecovery is null)
+        {
+            return;
+        }
+
+        var source = RestorePath?.Trim();
+        var password = RestorePassword;
+        if (string.IsNullOrWhiteSpace(source) || !Path.IsPathFullyQualified(source) ||
+            string.IsNullOrWhiteSpace(password) || password.Contains('\0'))
+        {
+            RestoreStatus = "Enter the full backup file path and its password.";
+            return;
+        }
+
+        RestorePassword = "";
+        RestoreStatus = "Verifying and restoring to a separate workspace…";
+        try
+        {
+            var restored = await Task.Run(() => workspaceRecovery.RestoreAsync(source, password));
+            RestoreStatus = $"Restored workspace saved to {restored}.";
+        }
+        catch (Exception)
+        {
+            RestoreStatus = "Could not restore the backup. Check the file and password and try again.";
+        }
+    }
 
     [RelayCommand]
     private async Task ExportBackupAsync()

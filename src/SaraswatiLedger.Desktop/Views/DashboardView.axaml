@@ -207,6 +207,13 @@
           <TextBox Text="{Binding BackupConfirmation}" PasswordChar="●" />
           <Button Content="Export workspace backup" Command="{Binding ExportBackupCommand}" />
           <TextBlock Text="{Binding BackupStatus}" TextWrapping="Wrap" />
+          <TextBlock Text="Restore to a separate workspace" FontWeight="SemiBold" />
+          <TextBlock Text="Backup file to restore" />
+          <TextBox Text="{Binding RestorePath}" />
+          <TextBlock Text="Backup password" />
+          <TextBox Text="{Binding RestorePassword}" PasswordChar="●" />
+          <Button Content="Restore backup" Command="{Binding RestoreBackupCommand}" />
+          <SelectableTextBlock Text="{Binding RestoreStatus}" TextWrapping="Wrap" />
         </StackPanel>
       </Expander>
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />

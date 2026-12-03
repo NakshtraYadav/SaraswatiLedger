@@ -11,7 +11,8 @@ public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, I
     IChartOfAccounts? chart = null, JournalPostingService? journalPosting = null,
     IJournalHistoryQuery? journalHistory = null, ITrialBalanceQuery? trialBalance = null,
     IAccountLedgerQuery? accountLedger = null, IFinancialYearDirectory? yearDirectory = null,
-    IFinancialYearClosing? yearClosing = null, IWorkspaceBackup? workspaceBackup = null) : PageViewModel(
+    IFinancialYearClosing? yearClosing = null, IWorkspaceBackup? workspaceBackup = null,
+    IWorkspaceRecovery? workspaceRecovery = null) : PageViewModel(
     "Dashboard",
     "Local business workspace")
 {
