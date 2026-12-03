@@ -5,12 +5,12 @@ using SaraswatiLedger.Application;
 namespace SaraswatiLedger.Infrastructure;
 
 [SupportedOSPlatform("windows")]
-public sealed class WindowsEncryptedDashboard(string path, WindowsEncryptedDatabase database)
+public sealed class WindowsEncryptedDashboard(string path, WindowsEncryptedDatabase database, bool allowProvisioning = true)
     : IDatabaseInitializer, IDashboardQuery
 {
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(path))
+        if (allowProvisioning && !File.Exists(path))
         {
             await database.ProvisionAsync(cancellationToken).ConfigureAwait(false);
         }

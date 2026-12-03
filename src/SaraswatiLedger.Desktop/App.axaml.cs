@@ -66,13 +66,23 @@ public partial class App : Avalonia.Application
 #if EXPERIMENTAL_SQLCIPHER
         if (OperatingSystem.IsWindows())
         {
+            var restoredId = Environment.GetEnvironmentVariable("SARASWATI_RESTORED_WORKSPACE");
             var directory = Path.Combine(paths.RootDirectory, "encrypted-preview");
+            if (!string.IsNullOrEmpty(restoredId))
+            {
+                if (!Guid.TryParseExact(restoredId, "N", out var id))
+                {
+                    throw new InvalidOperationException("SARASWATI_RESTORED_WORKSPACE must be a restored workspace ID.");
+                }
+
+                directory = Path.Combine(paths.RootDirectory, "restored-previews", id.ToString("N"));
+            }
             var path = Path.Combine(directory, "ledger.db");
             var keyStore = new WindowsDatabaseKeyStore(Path.Combine(directory, "ledger.key"));
             var database = new WindowsEncryptedDatabase(path, keyStore);
             services.AddSingleton<IWorkspaceBackup>(database);
             services.AddSingleton<IWorkspaceRecovery>(new WindowsWorkspaceRecovery(paths.RootDirectory));
-            var dashboard = new WindowsEncryptedDashboard(path, database);
+            var dashboard = new WindowsEncryptedDashboard(path, database, allowProvisioning: string.IsNullOrEmpty(restoredId));
             var companies = new SqliteCompanySetup(database.OpenAsync);
             services.AddSingleton<ICompanySetup>(companies);
             services.AddSingleton<ICompanyDirectory>(companies);

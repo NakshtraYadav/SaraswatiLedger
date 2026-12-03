@@ -37,7 +37,7 @@ public sealed partial class DashboardViewModel
         try
         {
             var restored = await Task.Run(() => workspaceRecovery.RestoreAsync(source, password));
-            RestoreStatus = $"Restored workspace saved to {restored}.";
+            RestoreStatus = $"Restored workspace ID {Path.GetFileName(restored)}. Set SARASWATI_RESTORED_WORKSPACE to this ID before launching the preview.";
         }
         catch (Exception)
         {

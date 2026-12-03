@@ -1,5 +1,21 @@
 # Development guide
 
+## Open a restored encrypted preview on Windows
+
+After restoring a backup in the preview, copy its workspace ID. In PowerShell from the repository root, launch the preview with the restored ID:
+
+```powershell
+$env:SARASWATI_RESTORED_WORKSPACE = '<restored-workspace-id>'
+try {
+    dotnet run --project src/SaraswatiLedger.Desktop -c Release -p:UseExperimentalSqlCipher=true
+}
+finally {
+    Remove-Item Env:SARASWATI_RESTORED_WORKSPACE
+}
+```
+
+The restored workspace opens under the Windows account that restored it. Launching without the variable opens the default preview workspace.
+
 ## Prerequisites
 
 - .NET 10 SDK
