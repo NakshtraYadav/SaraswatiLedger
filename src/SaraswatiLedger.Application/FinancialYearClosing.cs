@@ -1,4 +1,12 @@
+using SaraswatiLedger.Domain;
+
 namespace SaraswatiLedger.Application;
+
+public interface IFinancialYearDirectory
+{
+    Task<IReadOnlyList<FinancialYear>> ReadAsync(Guid companyId, DateOnly? beforeStart = null,
+        CancellationToken cancellationToken = default);
+}
 
 public interface IFinancialYearClosing
 {

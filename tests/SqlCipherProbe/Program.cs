@@ -99,6 +99,15 @@ try
 
     var nextStart = new DateOnly(2027, 4, 1);
     await closing.OpenAsync(company, nextStart, nextStart.AddYears(1).AddDays(-1));
+    var years = await closing.ReadAsync(company);
+    var olderYears = await closing.ReadAsync(company, nextStart);
+    var otherYears = await closing.ReadAsync(duplicateName.Id);
+    if (years.Count != 2 || years[0].StartsOn != nextStart || years[0].IsClosed ||
+        olderYears.Count != 1 || olderYears[0].StartsOn != yearStart || !olderYears[0].IsClosed ||
+        otherYears.Count != 1 || otherYears[0].IsClosed)
+    {
+        throw new InvalidDataException("The financial year directory returned unexpected dates or close states.");
+    }
     var nextJournal = await posting.PostAsync(new JournalEntry(company, nextStart, entry.Lines));
     var afterRollover = await history.ReadAsync(company, 10);
     if (afterRollover.Entries.Count != 2 || afterRollover.Entries[0].JournalId != nextJournal ||
