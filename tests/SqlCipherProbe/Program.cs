@@ -23,6 +23,13 @@ try
     var accounts = new SqliteAccountSetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var debit = await accounts.CreateAsync(company, "1000", "Cash");
     var credit = await accounts.CreateAsync(company, "3000", "Owner capital");
+    var chart = await accounts.ReadAsync(company);
+    var remainder = await accounts.ReadAsync(company, "1000");
+    if (chart.Count != 2 || chart[0] != new ChartAccount(debit, "1000", "Cash", true) ||
+        remainder.Count != 1 || remainder[0].Id != credit || (await accounts.ReadAsync(Guid.NewGuid())).Count != 0)
+    {
+        throw new InvalidDataException("The encrypted chart did not return the expected company accounts.");
+    }
 
     var posting = new JournalPostingService(new SqliteJournalPostingStore(
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token)));
