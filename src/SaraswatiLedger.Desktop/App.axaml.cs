@@ -70,6 +70,7 @@ public partial class App : Avalonia.Application
             var path = Path.Combine(directory, "ledger.db");
             var keyStore = new WindowsDatabaseKeyStore(Path.Combine(directory, "ledger.key"));
             var database = new WindowsEncryptedDatabase(path, keyStore);
+            services.AddSingleton<IWorkspaceBackup>(database);
             var dashboard = new WindowsEncryptedDashboard(path, database);
             var companies = new SqliteCompanySetup(database.OpenAsync);
             services.AddSingleton<ICompanySetup>(companies);
