@@ -35,6 +35,15 @@ public static class JournalSqliteSchema
             IsPostingEnabled INTEGER NOT NULL CHECK (IsPostingEnabled IN (0, 1)),
             PRIMARY KEY (CompanyId, Id)
         );
+        CREATE TABLE IF NOT EXISTS AccountLabels (
+            CompanyId TEXT NOT NULL,
+            AccountId TEXT NOT NULL,
+            Code TEXT NOT NULL COLLATE NOCASE,
+            Name TEXT NOT NULL,
+            PRIMARY KEY (CompanyId, AccountId),
+            UNIQUE (CompanyId, Code),
+            FOREIGN KEY (CompanyId, AccountId) REFERENCES PostingAccounts(CompanyId, Id)
+        );
         CREATE TABLE IF NOT EXISTS Journals (
             CompanyId TEXT NOT NULL REFERENCES Companies(Id),
             Id TEXT NOT NULL,

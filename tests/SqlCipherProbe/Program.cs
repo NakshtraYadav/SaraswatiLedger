@@ -1,5 +1,4 @@
 using Microsoft.Data.Sqlite;
-using Dapper;
 using SaraswatiLedger.Application;
 using SaraswatiLedger.Domain;
 using SaraswatiLedger.Infrastructure;
@@ -11,23 +10,13 @@ try
 {
     var path = Path.Combine(directory.FullName, "probe.db");
     var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-    var debit = Guid.NewGuid();
-    var credit = Guid.NewGuid();
     await VerifiedSqlCipherConnection.CreateAsync(path, key);
     var setup = new SqliteCompanySetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var company = (await setup.CreateAsync("Synthetic company", new DateOnly(2026, 4, 1),
         new DateOnly(2027, 3, 31))).Id;
-    await using (var connection = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
-    {
-        await connection.ExecuteAsync("""
-            INSERT INTO PostingAccounts VALUES (@Company, @Debit, 1), (@Company, @Credit, 1);
-            """, new
-        {
-            Company = SqliteJournalPostingStore.Key(company),
-            Debit = SqliteJournalPostingStore.Key(debit),
-            Credit = SqliteJournalPostingStore.Key(credit),
-        });
-    }
+    var accounts = new SqliteAccountSetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var debit = await accounts.CreateAsync(company, "1000", "Cash");
+    var credit = await accounts.CreateAsync(company, "3000", "Owner capital");
 
     var posting = new JournalPostingService(new SqliteJournalPostingStore(
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token)));
