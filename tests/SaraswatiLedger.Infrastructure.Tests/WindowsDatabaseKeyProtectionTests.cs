@@ -28,6 +28,38 @@ public sealed class WindowsDatabaseKeyProtectionTests
         Assert.Throws<CryptographicException>(() => WindowsDatabaseKeyProtection.Unprotect(protectedKey));
     }
 
+    [WindowsFact]
+    public void KeyStorePreservesExistingKeyAndRefusesToRecoverMissingKey()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            VerifyStore();
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void VerifyStore()
+    {
+        var directory = Directory.CreateTempSubdirectory("ledger-key-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "ledger.key");
+            var store = new WindowsDatabaseKeyStore(path);
+            Assert.Throws<FileNotFoundException>(() => store.Load());
+            Assert.False(File.Exists(path));
+            store.Create();
+            var original = store.Load();
+            Assert.Equal(32, original.Length);
+            Assert.Throws<IOException>(store.Create);
+            Assert.Equal(original, new WindowsDatabaseKeyStore(path).Load());
+            Assert.Single(directory.GetFiles());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     private sealed class WindowsFactAttribute : FactAttribute
     {
         public WindowsFactAttribute()
