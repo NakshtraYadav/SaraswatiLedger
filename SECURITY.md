@@ -1,5 +1,7 @@
 # Security status
 
+The isolated `tests/SqlCipherProbe` project tests keyed creation, reopening, and wrong-key rejection against a disposable database. Run it with `dotnet run --project tests/SqlCipherProbe -c Release`. Its unofficial SQLCipher dependency is confined to the probe. Provider selection for the desktop build remains open.
+
 ## v0.0.1 is development-only for local data
 
 The SQLite file in this release is intentionally unencrypted. It is suitable only for shell and persistence development. It is not approved for real financial, GST, customer, supplier, bank, or personal data.
