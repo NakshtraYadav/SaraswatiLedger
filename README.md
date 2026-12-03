@@ -62,7 +62,7 @@ The application stores development data below the current user's local applicati
 
 ## Windows release process
 
-For updates from source, use **Windows updates** in the desktop window. It opens successful GitHub Actions builds from pushes to `main`. Sign in to GitHub, open the newest successful run, download the **SaraswatiLedger-Windows-Installer** artifact, extract it, close the app, and run the setup EXE. The installer uses the same application ID for in-place installation. GitHub Actions wraps artifact downloads in a ZIP. Local settings and database files live outside the installation directory.
+To update from source, pull the latest `main` and build on your Windows PC. **Source on GitHub** opens the repository. Ordinary pushes and pull requests run build and test checks. An explicit workflow dispatch can also package an installer. Local settings and database files live outside the installation directory.
 
 On a Windows x64 build machine with .NET 10 SDK and Inno Setup 6:
 

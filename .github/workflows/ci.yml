@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,15 +26,19 @@ jobs:
       - name: Test
         run: dotnet test SaraswatiLedger.sln --configuration Release --no-build --logger "console;verbosity=normal"
       - name: Publish self-contained Windows application
+        if: github.event_name == 'workflow_dispatch'
         run: ./scripts/Publish-Windows.ps1 -Configuration Release
       - name: Install Inno Setup
+        if: github.event_name == 'workflow_dispatch'
         run: choco install innosetup --no-progress --yes
       - name: Compile installer
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "installer\windows\SaraswatiLedger.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
       - name: Upload Windows release artifacts
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: SaraswatiLedger-Windows-Installer

@@ -38,20 +38,38 @@ public sealed partial class SettingsViewModel(IApplicationSettingsStore settings
 
     public async Task LoadAsync()
     {
-        var settings = await settingsStore.LoadAsync();
+        ApplicationSettings settings;
+        try
+        {
+            settings = await settingsStore.LoadAsync();
+            SaveStatus = "Preferences are stored locally on this PC.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Serilog.Log.Warning(exception, "Could not load local preferences");
+            settings = ApplicationSettings.Default;
+            SaveStatus = "Could not read preferences. Showing defaults. Saving replaces the existing file.";
+        }
         SelectedPerformanceMode = settings.PerformanceMode;
         PauseNonEssentialWorkWhenBusy = settings.PauseNonEssentialWorkWhenBusy;
         DiagnosticsOptIn = settings.DiagnosticsOptIn;
-        SaveStatus = "Preferences are stored locally on this PC.";
     }
 
     [RelayCommand]
     private async Task SaveAsync()
     {
-        await settingsStore.SaveAsync(new ApplicationSettings(
-            SelectedPerformanceMode,
-            PauseNonEssentialWorkWhenBusy,
-            DiagnosticsOptIn));
-        SaveStatus = "Saved locally.";
+        try
+        {
+            await settingsStore.SaveAsync(new ApplicationSettings(
+                SelectedPerformanceMode,
+                PauseNonEssentialWorkWhenBusy,
+                DiagnosticsOptIn));
+            SaveStatus = "Saved locally.";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Serilog.Log.Warning(exception, "Could not save local preferences");
+            SaveStatus = "Could not save preferences. Check folder permissions or available disk space and retry.";
+        }
     }
 }

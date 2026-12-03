@@ -31,12 +31,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnWindowsUpdates(object? sender, RoutedEventArgs eventArgs)
+    private async void OnOpenSource(object? sender, RoutedEventArgs eventArgs)
     {
-        const string updatesUrl = "https://github.com/NakshtraYadav/SaraswatiLedger/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush+is%3Asuccess";
+        const string repositoryUrl = "https://github.com/NakshtraYadav/SaraswatiLedger";
         if (Launcher is not null)
         {
-            await Launcher.LaunchUriAsync(new Uri(updatesUrl));
+            await Launcher.LaunchUriAsync(new Uri(repositoryUrl));
         }
     }
 }

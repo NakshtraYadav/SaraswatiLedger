@@ -15,7 +15,7 @@
           <TextBlock Text="Saraswati Ledger" FontSize="19" FontWeight="SemiBold" />
           <TextBlock Text="v0.0.1 • Local desktop foundation" FontSize="12" Opacity="0.72" />
         </StackPanel>
-        <Button Grid.Column="1" Content="Windows updates" Click="OnWindowsUpdates" />
+        <Button Grid.Column="1" Content="Source on GitHub" Click="OnOpenSource" />
       </Grid>
     </Border>
 
