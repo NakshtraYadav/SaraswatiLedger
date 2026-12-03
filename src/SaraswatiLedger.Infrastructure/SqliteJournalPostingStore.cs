@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Data;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using SaraswatiLedger.Application;
@@ -6,14 +7,22 @@ using SaraswatiLedger.Domain;
 
 namespace SaraswatiLedger.Infrastructure;
 
-public sealed class SqliteJournalPostingStore(SqliteConnectionFactory connections) : IJournalPostingStore
+public sealed class SqliteJournalPostingStore(Func<CancellationToken, Task<SqliteConnection>> openConnection) : IJournalPostingStore
 {
+    public SqliteJournalPostingStore(SqliteConnectionFactory connections)
+        : this(_ => Task.FromResult(connections.CreateConnection()))
+    {
+    }
+
     public async Task<IJournalPostingTransaction> BeginAsync(CancellationToken cancellationToken)
     {
-        var connection = connections.CreateConnection();
+        var connection = await openConnection(cancellationToken).ConfigureAwait(false);
         try
         {
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            if (connection.State != ConnectionState.Open)
+            {
+                await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            }
             cancellationToken.ThrowIfCancellationRequested();
             return new PostingTransaction(connection, connection.BeginTransaction(deferred: false));
         }

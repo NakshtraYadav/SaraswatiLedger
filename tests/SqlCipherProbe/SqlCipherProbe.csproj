@@ -8,6 +8,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" Version="2.1.11" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <ProjectReference Include="../../src/SaraswatiLedger.Application/SaraswatiLedger.Application.csproj" />
+    <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteConnectionFactory.cs" Link="SqliteConnectionFactory.cs" />
+    <Compile Include="../../src/SaraswatiLedger.Infrastructure/SqliteJournalPostingStore.cs" Link="SqliteJournalPostingStore.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/VerifiedSqlCipherConnection.cs" Link="VerifiedSqlCipherConnection.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/JournalSqliteSchema.cs" Link="JournalSqliteSchema.cs" />
     <Compile Include="../../src/SaraswatiLedger.Infrastructure/WindowsDatabaseKeyProtection.cs" Link="WindowsDatabaseKeyProtection.cs" />

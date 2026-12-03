@@ -1,4 +1,7 @@
 using Microsoft.Data.Sqlite;
+using Dapper;
+using SaraswatiLedger.Application;
+using SaraswatiLedger.Domain;
 using SaraswatiLedger.Infrastructure;
 using System.Security.Cryptography;
 using System.Runtime.Versioning;
@@ -8,22 +11,35 @@ try
 {
     var path = Path.Combine(directory.FullName, "probe.db");
     var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+    var company = Guid.NewGuid();
+    var debit = Guid.NewGuid();
+    var credit = Guid.NewGuid();
     await VerifiedSqlCipherConnection.CreateAsync(path, key);
     await using (var connection = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
-        await using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT INTO Companies VALUES ('probe', 'Synthetic company', '2026-12-03T00:00:00Z');
-            INSERT INTO FinancialYears VALUES ('probe', '2026-04-01', '2027-03-31', 0);
-            """;
-        await command.ExecuteNonQueryAsync();
+        await connection.ExecuteAsync("""
+            INSERT INTO Companies VALUES (@Company, 'Synthetic company', '2026-12-03T00:00:00Z');
+            INSERT INTO FinancialYears VALUES (@Company, '2026-04-01', '2027-03-31', 0);
+            INSERT INTO PostingAccounts VALUES (@Company, @Debit, 1), (@Company, @Credit, 1);
+            """, new
+        {
+            Company = SqliteJournalPostingStore.Key(company),
+            Debit = SqliteJournalPostingStore.Key(debit),
+            Credit = SqliteJournalPostingStore.Key(credit),
+        });
     }
+
+    var posting = new JournalPostingService(new SqliteJournalPostingStore(
+        token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token)));
+    var journal = await posting.PostAsync(new JournalEntry(company, new DateOnly(2026, 12, 3),
+        [new(debit, JournalSide.Debit, 1250), new(credit, JournalSide.Credit, 1250)]));
 
     await using (var opened = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
         await using var command = opened.CreateCommand();
-        command.CommandText = "SELECT StartsOn FROM FinancialYears WHERE CompanyId = 'probe';";
-        if (await command.ExecuteScalarAsync() is not string start || start != "2026-04-01")
+        command.CommandText = "SELECT COUNT(*) FROM JournalLines WHERE JournalId = @Journal;";
+        command.Parameters.AddWithValue("@Journal", SqliteJournalPostingStore.Key(journal));
+        if (await command.ExecuteScalarAsync() is not long count || count != 2)
         {
             throw new InvalidDataException("The keyed database did not return the expected record.");
         }
@@ -47,7 +63,7 @@ try
         }.ToString());
         await unkeyed.OpenAsync();
         await using var command = unkeyed.CreateCommand();
-        command.CommandText = "SELECT StartsOn FROM FinancialYears;";
+        command.CommandText = "SELECT AmountInPaise FROM JournalLines;";
         await command.ExecuteScalarAsync();
         throw new InvalidOperationException("An unkeyed connection read the encrypted record.");
     }
