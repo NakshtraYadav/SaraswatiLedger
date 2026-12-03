@@ -6,8 +6,26 @@ using SaraswatiLedger.Domain;
 
 namespace SaraswatiLedger.Infrastructure;
 
-public sealed class SqliteCompanySetup(Func<CancellationToken, Task<SqliteConnection>> openConnection) : ICompanySetup
+public sealed class SqliteCompanySetup(Func<CancellationToken, Task<SqliteConnection>> openConnection)
+    : ICompanySetup, ICompanyDirectory
 {
+    public async Task<IReadOnlyList<CompanyListItem>> ReadAsync(CompanyListItem? after = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var connection = await openConnection(cancellationToken).ConfigureAwait(false);
+        var rows = await connection.QueryAsync<CompanyRow>(new CommandDefinition(
+            """
+            SELECT Id, Name FROM Companies
+            WHERE @AfterName IS NULL OR (Name, Id) > (@AfterName, @AfterId)
+            ORDER BY Name, Id
+            LIMIT 100
+            """,
+            new { AfterName = after?.Name, AfterId = after is null ? null : SqliteJournalPostingStore.Key(after.Id) },
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+        return Array.AsReadOnly(rows.Select(row => new CompanyListItem(Guid.Parse(row.Id), row.Name)).ToArray());
+    }
+
     public async Task<Company> CreateAsync(string name, DateOnly yearStart, DateOnly yearEnd,
         CancellationToken cancellationToken = default)
     {
@@ -38,4 +56,6 @@ public sealed class SqliteCompanySetup(Func<CancellationToken, Task<SqliteConnec
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return company;
     }
+
+    private sealed record CompanyRow(string Id, string Name);
 }

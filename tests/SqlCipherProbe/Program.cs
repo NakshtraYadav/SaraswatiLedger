@@ -14,6 +14,15 @@ try
     var setup = new SqliteCompanySetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var company = (await setup.CreateAsync("Synthetic company", new DateOnly(2026, 4, 1),
         new DateOnly(2027, 3, 31))).Id;
+    var duplicateName = await setup.CreateAsync("Synthetic company", new DateOnly(2026, 4, 1),
+        new DateOnly(2027, 3, 31));
+    var companies = await setup.ReadAsync();
+    if (companies.Count != 2 || !companies.Any(item => item.Id == company) ||
+        !companies.Any(item => item.Id == duplicateName.Id) ||
+        !(await setup.ReadAsync(companies[0])).SequenceEqual(companies.Skip(1)))
+    {
+        throw new InvalidDataException("The encrypted company directory did not page correctly across identical names.");
+    }
     await using (var oldWorkspace = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
     {
         await using var downgrade = oldWorkspace.CreateCommand();
