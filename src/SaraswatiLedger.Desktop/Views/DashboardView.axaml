@@ -25,7 +25,6 @@
         <StackPanel Spacing="8">
           <TextBlock Text="BUSINESSES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
           <TextBlock Text="{Binding CompanyStatus}" FontSize="18" FontWeight="SemiBold" />
-          <TextBlock Text="Company setup arrives with the accounting foundation." TextWrapping="Wrap" Opacity="0.72" />
         </StackPanel>
       </Border>
       <Border Grid.Column="1" BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
@@ -40,5 +39,16 @@
     <Border Background="{DynamicResource SystemControlHighlightAltAccentBrush}" CornerRadius="8" Padding="16">
       <TextBlock Text="{Binding SecurityNotice}" TextWrapping="Wrap" />
     </Border>
+    <StackPanel IsVisible="{Binding HasCompanySetup}" Spacing="8" MaxWidth="480" HorizontalAlignment="Left">
+      <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
+      <TextBlock Text="Company name" />
+      <TextBox Text="{Binding CompanyName}" MaxLength="200" />
+      <TextBlock Text="Financial year start (YYYY-MM-DD)" />
+      <TextBox Text="{Binding YearStart}" MaxLength="10" />
+      <TextBlock Text="Financial year end (YYYY-MM-DD)" />
+      <TextBox Text="{Binding YearEnd}" MaxLength="10" />
+      <Button Content="Create company" Command="{Binding CreateCompanyCommand}" />
+      <TextBlock Text="{Binding CompanySetupStatus}" TextWrapping="Wrap" />
+    </StackPanel>
   </StackPanel>
 </UserControl>

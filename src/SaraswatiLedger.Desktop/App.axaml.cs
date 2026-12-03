@@ -69,7 +69,9 @@ public partial class App : Avalonia.Application
             var directory = Path.Combine(paths.RootDirectory, "encrypted-preview");
             var path = Path.Combine(directory, "ledger.db");
             var keyStore = new WindowsDatabaseKeyStore(Path.Combine(directory, "ledger.key"));
-            var dashboard = new WindowsEncryptedDashboard(path, new WindowsEncryptedDatabase(path, keyStore));
+            var database = new WindowsEncryptedDatabase(path, keyStore);
+            var dashboard = new WindowsEncryptedDashboard(path, database);
+            services.AddSingleton<ICompanySetup>(new SqliteCompanySetup(database.OpenAsync));
             services.AddSingleton<IDatabaseInitializer>(dashboard);
             services.AddSingleton<IDashboardQuery>(dashboard);
             return;

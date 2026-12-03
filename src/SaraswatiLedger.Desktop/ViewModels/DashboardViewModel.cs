@@ -2,14 +2,62 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SaraswatiLedger.Application;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace SaraswatiLedger.Desktop.ViewModels;
 
-public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, IApplicationSettingsStore settingsStore) : PageViewModel(
+public sealed partial class DashboardViewModel(IDashboardQuery dashboardQuery, IApplicationSettingsStore settingsStore,
+    ICompanySetup? companySetup = null) : PageViewModel(
     "Dashboard",
     "Local business workspace")
 {
     private long? lastSuccessfulRead;
+
+    public bool HasCompanySetup => companySetup is not null;
+
+    [ObservableProperty]
+    private string companyName = "";
+
+    [ObservableProperty]
+    private string yearStart = "";
+
+    [ObservableProperty]
+    private string yearEnd = "";
+
+    [ObservableProperty]
+    private string companySetupStatus = "";
+
+    [RelayCommand]
+    private async Task CreateCompanyAsync()
+    {
+        if (companySetup is null)
+        {
+            return;
+        }
+
+        var name = CompanyName.Trim();
+        if (name.Length is 0 or > 200 ||
+            !DateOnly.TryParseExact(YearStart, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start) ||
+            !DateOnly.TryParseExact(YearEnd, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) ||
+            end < start)
+        {
+            CompanySetupStatus = "Enter a company name (up to 200 characters) and a valid year date range.";
+            return;
+        }
+
+        try
+        {
+            await Task.Run(() => companySetup.CreateAsync(name, start, end));
+            CompanySetupStatus = "Company and first financial year saved.";
+            CompanyName = "";
+            await RefreshAsync();
+        }
+        catch (Exception exception)
+        {
+            Serilog.Log.Warning(exception, "Company setup failed");
+            CompanySetupStatus = "Could not save the company. Check the encrypted workspace and try again.";
+        }
+    }
 
     public async Task ActivateAsync()
     {
