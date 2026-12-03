@@ -77,6 +77,19 @@ public sealed class SqliteJournalPostingTests
 
             Assert.Equal(rejectSecondLine ? 0 : 1, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Journals"));
             Assert.Equal(rejectSecondLine ? 0 : 2, await connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM JournalLines"));
+            if (!rejectSecondLine)
+            {
+                var second = await service.PostAsync(entry);
+                var history = new SqliteJournalHistoryQuery(factory);
+                var firstPage = await history.ReadAsync(company, 1);
+                Assert.NotNull(firstPage.Next);
+                var secondPage = await history.ReadAsync(company, 1, firstPage.Next);
+                Assert.Null(secondPage.Next);
+                var ids = firstPage.Entries.Concat(secondPage.Entries).Select(item => item.JournalId).ToArray();
+                Assert.Contains(second, ids);
+                Assert.Equal(2, ids.Distinct().Count());
+                Assert.Empty((await history.ReadAsync(Guid.NewGuid(), 1)).Entries);
+            }
         }
         finally
         {
