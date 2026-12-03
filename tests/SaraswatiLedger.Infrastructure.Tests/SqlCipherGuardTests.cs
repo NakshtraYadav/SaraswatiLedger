@@ -6,6 +6,21 @@ namespace SaraswatiLedger.Infrastructure.Tests;
 public sealed class SqlCipherGuardTests
 {
     [Fact]
+    public async Task LoadsTheConfiguredNativeProvider()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA cipher_version;";
+        var version = await command.ExecuteScalarAsync();
+#if EXPERIMENTAL_SQLCIPHER
+        Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<string>(version)));
+#else
+        Assert.Null(version);
+#endif
+    }
+
+    [Fact]
     public async Task RefusesPlaintextDatabaseWithoutChangingIt()
     {
         var directory = Directory.CreateTempSubdirectory("ledger-cipher-");

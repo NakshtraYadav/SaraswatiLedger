@@ -27,6 +27,10 @@ jobs:
         run: dotnet test SaraswatiLedger.sln --configuration Release --no-build --logger "console;verbosity=normal"
       - name: Verify encrypted SQLite round-trip
         run: dotnet run --project tests/SqlCipherProbe --configuration Release
+      - name: Compile Windows encrypted preview
+        run: dotnet build SaraswatiLedger.sln --configuration Release -p:UseExperimentalSqlCipher=true
+      - name: Test Windows encrypted preview provider
+        run: dotnet test SaraswatiLedger.sln --configuration Release -p:UseExperimentalSqlCipher=true --no-build
       - name: Publish self-contained Windows application
         if: github.event_name == 'workflow_dispatch'
         run: ./scripts/Publish-Windows.ps1 -Configuration Release

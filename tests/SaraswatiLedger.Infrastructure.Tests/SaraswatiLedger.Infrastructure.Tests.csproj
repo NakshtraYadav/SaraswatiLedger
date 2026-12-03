@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Condition="'$(UseExperimentalSqlCipher)' == 'true'">
+    <DefineConstants>$(DefineConstants);EXPERIMENTAL_SQLCIPHER</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
