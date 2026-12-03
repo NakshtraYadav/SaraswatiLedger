@@ -152,6 +152,21 @@ try
         Console.WriteLine("SQLCipher round-trip passed. Incorrect and missing keys were rejected.");
     }
 
+    await VerifiedSqlCipherConnection.VerifyIntegrityAsync(path, key);
+    var damagedPath = Path.Combine(directory.FullName, "damaged.db");
+    var damaged = await File.ReadAllBytesAsync(path);
+    damaged[^64] ^= 1;
+    await File.WriteAllBytesAsync(damagedPath, damaged);
+    try
+    {
+        await VerifiedSqlCipherConnection.VerifyIntegrityAsync(damagedPath, key);
+        throw new InvalidOperationException("A damaged database passed integrity verification.");
+    }
+    catch (InvalidDataException)
+    {
+        Console.WriteLine("SQLCipher integrity check rejected an altered encrypted page.");
+    }
+
     if (OperatingSystem.IsWindows())
     {
         await VerifyWindowsWorkspaceAsync(directory.FullName);

@@ -4,6 +4,31 @@ namespace SaraswatiLedger.Infrastructure;
 
 public static class VerifiedSqlCipherConnection
 {
+    public static async Task VerifyIntegrityAsync(string path, string key, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenExistingAsync(path, key, cancellationToken).ConfigureAwait(false);
+        await using var transaction = connection.BeginTransaction(deferred: true);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "PRAGMA cipher_integrity_check;";
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                throw new InvalidDataException("The business database failed its encrypted page integrity check.");
+            }
+        }
+
+        command.CommandText = "PRAGMA integrity_check;";
+        await using var structure = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await structure.ReadAsync(cancellationToken).ConfigureAwait(false) ||
+            !string.Equals(structure.GetString(0), "ok", StringComparison.Ordinal) ||
+            await structure.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidDataException("The business database failed its SQLite structure integrity check.");
+        }
+    }
+
     public static async Task CreateAsync(string path, string key, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
