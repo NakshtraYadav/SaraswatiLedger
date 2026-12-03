@@ -41,8 +41,10 @@ try
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var postingDate = new DateOnly(2026, 12, 3);
     var balances = await trialBalance.ReadAsync(company, postingDate);
-    if (balances.Count != 2 || !balances.Contains(new TrialBalanceRow(debit, 1250, 0)) ||
-        !balances.Contains(new TrialBalanceRow(credit, 0, 1250)) ||
+    if (balances.Count != 2 || balances[0] != new TrialBalanceRow(debit, 1250, 0, "1000", "Cash") ||
+        balances[1] != new TrialBalanceRow(credit, 0, 1250, "3000", "Owner capital") ||
+        balances.Sum(row => row.NetDebitInPaise) != 1250 ||
+        balances.Sum(row => row.NetCreditInPaise) != 1250 ||
         (await trialBalance.ReadAsync(company, postingDate.AddDays(-1))).Count != 0 ||
         (await trialBalance.ReadAsync(Guid.NewGuid(), postingDate)).Count != 0)
     {

@@ -1,6 +1,11 @@
 namespace SaraswatiLedger.Application;
 
-public sealed record TrialBalanceRow(Guid AccountId, long DebitInPaise, long CreditInPaise);
+public sealed record TrialBalanceRow(Guid AccountId, long DebitInPaise, long CreditInPaise,
+    string? AccountCode = null, string? AccountName = null)
+{
+    public long NetDebitInPaise => Math.Max(0, DebitInPaise - CreditInPaise);
+    public long NetCreditInPaise => Math.Max(0, CreditInPaise - DebitInPaise);
+}
 
 public interface ITrialBalanceQuery
 {
