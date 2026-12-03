@@ -78,6 +78,7 @@ public partial class App : Avalonia.Application
             services.AddSingleton(new JournalPostingService(new SqliteJournalPostingStore(database.OpenAsync)));
             services.AddSingleton<IJournalHistoryQuery>(new SqliteJournalHistoryQuery(database.OpenAsync));
             services.AddSingleton<ITrialBalanceQuery>(new SqliteTrialBalanceQuery(database.OpenAsync));
+            services.AddSingleton<IAccountLedgerQuery>(new SqliteAccountLedgerQuery(database.OpenAsync));
             services.AddSingleton<IDatabaseInitializer>(dashboard);
             services.AddSingleton<IDashboardQuery>(dashboard);
             return;

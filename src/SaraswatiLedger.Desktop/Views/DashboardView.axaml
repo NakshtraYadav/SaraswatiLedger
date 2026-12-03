@@ -145,6 +145,26 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <TextBlock Text="Account ledger" FontWeight="SemiBold" />
+          <ComboBox ItemsSource="{Binding TrialBalanceRows}" SelectedItem="{Binding LedgerAccount}" MinWidth="220">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:TrialBalanceDisplayRow">
+                <TextBlock Text="{Binding Account}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="View journal lines" Command="{Binding LoadLedgerCommand}" />
+            <Button Content="Older lines" Command="{Binding LoadOlderLedgerCommand}" IsVisible="{Binding HasOlderLedgerLines}" />
+          </StackPanel>
+          <TextBlock Text="{Binding LedgerStatus}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding LedgerLines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Expander>
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
