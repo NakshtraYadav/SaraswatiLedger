@@ -37,6 +37,17 @@ try
         [new(debit, JournalSide.Debit, 1250), new(credit, JournalSide.Credit, 1250)]));
     var history = new SqliteJournalHistoryQuery(
         token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var trialBalance = new SqliteTrialBalanceQuery(
+        token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
+    var postingDate = new DateOnly(2026, 12, 3);
+    var balances = await trialBalance.ReadAsync(company, postingDate);
+    if (balances.Count != 2 || !balances.Contains(new TrialBalanceRow(debit, 1250, 0)) ||
+        !balances.Contains(new TrialBalanceRow(credit, 0, 1250)) ||
+        (await trialBalance.ReadAsync(company, postingDate.AddDays(-1))).Count != 0 ||
+        (await trialBalance.ReadAsync(Guid.NewGuid(), postingDate)).Count != 0)
+    {
+        throw new InvalidDataException("The encrypted trial balance returned unexpected account totals.");
+    }
     var page = await history.ReadAsync(company, 10);
     var detail = await history.FindAsync(company, journal);
     if (page.Entries.Count != 1 || page.Entries[0].JournalId != journal ||
