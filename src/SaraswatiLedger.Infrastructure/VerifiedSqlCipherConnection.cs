@@ -10,6 +10,8 @@ public static class VerifiedSqlCipherConnection
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        cancellationToken.ThrowIfCancellationRequested();
+        await RejectPlaintextOrTruncatedFileAsync(path, cancellationToken).ConfigureAwait(false);
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
             DataSource = path,
@@ -38,6 +40,23 @@ public static class VerifiedSqlCipherConnection
         {
             await connection.DisposeAsync().ConfigureAwait(false);
             throw;
+        }
+    }
+
+    private static async Task RejectPlaintextOrTruncatedFileAsync(string path, CancellationToken cancellationToken)
+    {
+        // This application requires SQLCipher's default encrypted header.
+        await using var stream = File.OpenRead(path);
+        var header = new byte[16];
+        if (stream.Length < header.Length)
+        {
+            throw new InvalidDataException("The business database header is missing or incomplete.");
+        }
+
+        await stream.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
+        if (header.AsSpan().SequenceEqual("SQLite format 3\0"u8))
+        {
+            throw new InvalidDataException("The business database has a plaintext SQLite header.");
         }
     }
 }

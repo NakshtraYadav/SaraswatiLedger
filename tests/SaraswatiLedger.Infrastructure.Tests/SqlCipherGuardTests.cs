@@ -6,7 +6,7 @@ namespace SaraswatiLedger.Infrastructure.Tests;
 public sealed class SqlCipherGuardTests
 {
     [Fact]
-    public async Task RefusesPlaintextDatabaseWithStockProvider()
+    public async Task RefusesPlaintextDatabaseWithoutChangingIt()
     {
         var directory = Directory.CreateTempSubdirectory("ledger-cipher-");
         try
@@ -24,10 +24,32 @@ public sealed class SqlCipherGuardTests
                 await command.ExecuteNonQueryAsync();
             }
 
-            await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            var original = await File.ReadAllBytesAsync(path);
+            await Assert.ThrowsAsync<InvalidDataException>(async () =>
             {
                 await using var unexpected = await VerifiedSqlCipherConnection.OpenExistingAsync(path, Guid.NewGuid().ToString());
             });
+            Assert.Equal(original, await File.ReadAllBytesAsync(path));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task RefusesEmptyDatabaseWithoutInitializingIt()
+    {
+        var directory = Directory.CreateTempSubdirectory("ledger-cipher-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "empty.db");
+            await File.WriteAllBytesAsync(path, []);
+            await Assert.ThrowsAsync<InvalidDataException>(async () =>
+            {
+                await using var unexpected = await VerifiedSqlCipherConnection.OpenExistingAsync(path, Guid.NewGuid().ToString());
+            });
+            Assert.Equal(0L, new FileInfo(path).Length);
         }
         finally
         {
