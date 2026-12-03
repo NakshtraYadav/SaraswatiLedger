@@ -29,7 +29,7 @@ public static class VerifiedSqlCipherConnection
                         CreatedAtUtc TEXT NOT NULL
                     );
                     CREATE INDEX IX_Companies_Name ON Companies(Name);
-                    """ + "\n" + JournalSqliteSchema.CreateTables + "\nPRAGMA user_version = 1;";
+                    """ + "\n" + JournalSqliteSchema.CreateTables + "\nPRAGMA user_version = 2;";
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -63,6 +63,7 @@ public static class VerifiedSqlCipherConnection
             await using var command = connection.CreateCommand();
             command.CommandText = "SELECT count(*) FROM sqlite_master;";
             await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            await EnsureCurrentSchemaAsync(connection, cancellationToken).ConfigureAwait(false);
             return connection;
         }
         catch
@@ -70,6 +71,29 @@ public static class VerifiedSqlCipherConnection
             await connection.DisposeAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    private static async Task EnsureCurrentSchemaAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version;";
+        var version = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (version is 2L)
+        {
+            return;
+        }
+
+        if (version is not 1L)
+        {
+            throw new InvalidDataException("This business database schema version is unsupported.");
+        }
+
+        await using var migration = connection.BeginTransaction(deferred: false);
+        command.Transaction = migration;
+        command.CommandText = JournalSqliteSchema.CreateTables + "\nPRAGMA user_version = 2;";
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        await migration.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static SqliteConnection CreateConnection(string path, string key) =>

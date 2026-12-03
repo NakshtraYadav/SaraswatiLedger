@@ -14,6 +14,12 @@ try
     var setup = new SqliteCompanySetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var company = (await setup.CreateAsync("Synthetic company", new DateOnly(2026, 4, 1),
         new DateOnly(2027, 3, 31))).Id;
+    await using (var oldWorkspace = await VerifiedSqlCipherConnection.OpenExistingAsync(path, key))
+    {
+        await using var downgrade = oldWorkspace.CreateCommand();
+        downgrade.CommandText = "DROP TABLE AccountLabels; PRAGMA user_version = 1;";
+        await downgrade.ExecuteNonQueryAsync();
+    }
     var accounts = new SqliteAccountSetup(token => VerifiedSqlCipherConnection.OpenExistingAsync(path, key, token));
     var debit = await accounts.CreateAsync(company, "1000", "Cash");
     var credit = await accounts.CreateAsync(company, "3000", "Owner capital");
