@@ -74,6 +74,34 @@
           <Button Content="Load more accounts" Command="{Binding LoadMoreAccountsCommand}" IsVisible="{Binding HasMoreAccounts}" />
         </StackPanel>
       </Expander>
+      <Expander Header="Post journal">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Posting date (YYYY-MM-DD)" />
+          <TextBox Text="{Binding JournalDate}" MaxLength="10" />
+          <Button Content="Load accounts" Command="{Binding LoadAccountsCommand}" />
+          <TextBlock Text="Debit account" />
+          <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding DebitAccount}" MinWidth="220">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="app:ChartAccount">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="Credit account" />
+          <ComboBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding CreditAccount}" MinWidth="220">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="app:ChartAccount">
+                <TextBlock Text="{Binding Name}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Content="Load more accounts" Command="{Binding LoadMoreAccountsCommand}" IsVisible="{Binding HasMoreAccounts}" />
+          <TextBlock Text="Amount in rupees (e.g. 125.50)" />
+          <TextBox Text="{Binding JournalAmount}" MaxLength="22" />
+          <Button Content="Post journal" Command="{Binding PostJournalCommand}" />
+          <TextBlock Text="{Binding JournalStatus}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Expander>
       <TextBlock Text="Create a preview company" FontSize="18" FontWeight="SemiBold" />
       <TextBlock Text="Company name" />
       <TextBox Text="{Binding CompanyName}" MaxLength="200" />
