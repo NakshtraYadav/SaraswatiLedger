@@ -152,6 +152,17 @@ try
         Console.WriteLine("SQLCipher round-trip passed. Incorrect and missing keys were rejected.");
     }
 
+    var backupPath = Path.Combine(directory.FullName, "backup.db");
+    var backupKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+    await VerifiedSqlCipherConnection.ExportBackupAsync(path, key, backupPath, backupKey);
+    var backupHistory = new SqliteJournalHistoryQuery(
+        token => VerifiedSqlCipherConnection.OpenExistingAsync(backupPath, backupKey, token));
+    var backedUp = await backupHistory.ReadAsync(company, 10);
+    if (!backedUp.Entries.SequenceEqual(afterRollover.Entries))
+    {
+        throw new InvalidDataException("The encrypted backup did not preserve journal history.");
+    }
+
     await VerifiedSqlCipherConnection.VerifyIntegrityAsync(path, key);
     var damagedPath = Path.Combine(directory.FullName, "damaged.db");
     var damaged = await File.ReadAllBytesAsync(path);

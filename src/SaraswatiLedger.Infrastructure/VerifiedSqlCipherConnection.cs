@@ -4,6 +4,44 @@ namespace SaraswatiLedger.Infrastructure;
 
 public static class VerifiedSqlCipherConnection
 {
+    public static async Task ExportBackupAsync(string sourcePath, string sourceKey, string destinationPath,
+        string backupKey, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(backupKey);
+        cancellationToken.ThrowIfCancellationRequested();
+        destinationPath = Path.GetFullPath(destinationPath);
+        var temporaryPath = $"{destinationPath}.{Guid.NewGuid():N}.tmp";
+        using (new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+        }
+
+        try
+        {
+            await using (var source = await OpenExistingAsync(sourcePath, sourceKey, cancellationToken).ConfigureAwait(false))
+            {
+                await using var command = source.CreateCommand();
+                command.CommandText = "ATTACH DATABASE $path AS backup KEY $key;";
+                command.Parameters.AddWithValue("$path", temporaryPath);
+                command.Parameters.AddWithValue("$key", backupKey);
+                await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                command.Parameters.Clear();
+                command.CommandText = "SELECT sqlcipher_export('backup');";
+                await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                command.CommandText = "PRAGMA backup.user_version = 2; DETACH DATABASE backup;";
+                await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            await VerifyIntegrityAsync(temporaryPath, backupKey, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, destinationPath, overwrite: false);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
+    }
+
     public static async Task VerifyIntegrityAsync(string path, string key, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenExistingAsync(path, key, cancellationToken).ConfigureAwait(false);
